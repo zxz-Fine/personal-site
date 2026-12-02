@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .astro/
+.workbuddy/
 .env
 *.log
 .DS_Store
