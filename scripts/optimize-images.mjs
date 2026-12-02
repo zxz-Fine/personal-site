@@ -1,58 +1,280 @@
-// 可选扩展能力：把原图批量转成 WebP + 缩略图。
-// 用法：把照片放进 src/images/raw/，然后 npm run images:optimize
-// 本机与树莓派（arm64）均可运行；默认不自动执行，避免往 SD 卡持续写入。
+// 图片批处理：读 EXIF、按「型号_时间」重命名、生成缩略图与照片 md。
+// 用法：npm run images:optimize
+//
+// 扫描三个目录：
+//   src/images/raw/        原图，压缩成 WebP
+//   src/content/photos/    已整理好的图片，原样复制到 public/photos
+//   public/photos/         已在站点里的图片，按需重命名并补 md
+//
+// 增量判断只看一件事：src/content/photos/<名字>.md 是否存在。存在就跳过，不存在就转换。
+import exifr from 'exifr';
 import sharp from 'sharp';
-import { readdir, mkdir } from 'node:fs/promises';
+import { readdir, mkdir, copyFile, rename, writeFile, readFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.resolve(process.env.IMAGES_SRC || path.join(root, 'src/images/raw'));
-const OUT = path.resolve(process.env.IMAGES_OUT || path.join(root, 'public/photos'));
-const THUMBS = path.join(OUT, 'thumbs');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const RAW = path.join(ROOT, 'src/images/raw');
+const CONTENT = path.join(ROOT, 'src/content/photos');
+const PUBLIC = path.join(ROOT, 'public/photos');
+const THUMBS = path.join(PUBLIC, 'thumbs');
+const DISPLAY = path.join(PUBLIC, 'display');
+
 const QUALITY = Number(process.env.IMAGES_QUALITY || 82);
 const THUMB_WIDTH = Number(process.env.IMAGES_THUMB_WIDTH || 640);
-const EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif']);
+const EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif', '.heic']);
+const isImage = (f) => EXTS.has(path.extname(f).toLowerCase());
+
+async function listFiles(dir) {
+  try {
+    return (await readdir(dir)).filter(isImage).map((f) => path.join(dir, f));
+  } catch {
+    return [];
+  }
+}
+
+async function mdExists(base) {
+  try {
+    await access(path.join(CONTENT, `${base}.md`));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// 已被任何 md 引用的图片不再处理，避免重命名弄断手写的条目
+async function referencedImages() {
+  const refs = new Set();
+  for (const file of await listMdFiles()) {
+    try {
+      const text = await readFile(file, 'utf8');
+      const match = text.match(/^image:\s*"?([^"\n]+)"?\s*$/m);
+      if (match) refs.add(match[1].trim().replace(/^\//, ''));
+    } catch {}
+  }
+  return refs;
+}
+
+async function listMdFiles() {
+  try {
+    return (await readdir(CONTENT))
+      .filter((f) => f.endsWith('.md'))
+      .map((f) => path.join(CONTENT, f));
+  } catch {
+    return [];
+  }
+}
+
+// Lightroom 导出的 JPEG 常把 Make/Model/光圈/焦距写进 XMP 而不是 EXIF，
+// 手机相册能读到这些字段就是因为这个。这里直接从 APP1 的 XMP 包里取。
+async function readXmp(file) {
+  const { open } = await import('node:fs/promises');
+  let handle;
+  try {
+    handle = await open(file, 'r');
+    const size = Math.min((await handle.stat()).size, 512 * 1024);
+    const buffer = Buffer.alloc(size);
+    await handle.read(buffer, 0, size, 0);
+    const text = buffer.toString('latin1');
+    const packet = text.match(/<x:xmpmeta[\s\S]*?<\/x:xmpmeta>/)?.[0] ?? '';
+    const attr = (name) => {
+      const value = packet.match(new RegExp(`${name}\\s*=\\s*"([^"]*)"`))?.[1];
+      return value ? value.trim() : '';
+    };
+    const apex = Number(attr('stCamera:ApertureValue'));
+    return {
+      make: attr('stCamera:Make'),
+      model: attr('stCamera:Model') || attr('stCamera:UniqueCameraModel'),
+      lens: attr('exifEX:LensModel') || attr('stCamera:LensPrettyName') || attr('stCamera:Lens'),
+      focal: Number(attr('stCamera:FocalLength')) || null,
+      aperture: apex > 0 ? Math.round(Math.pow(2, apex / 2) * 10) / 10 : null,
+      date: attr('photoshop:DateCreated'),
+    };
+  } catch {
+    return {};
+  } finally {
+    await handle?.close();
+  }
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function dateParts(value) {
+  let d = value instanceof Date ? value : null;
+  if (!d && typeof value === 'string') {
+    const parsed = new Date(value.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3').replace(' ', 'T'));
+    if (!Number.isNaN(parsed.getTime())) d = parsed;
+  }
+  if (!d) d = new Date();
+  return {
+    compact: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
+    iso: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
+function formatShutter(v) {
+  if (typeof v === 'string' && v.includes('/')) return `${v}s`;
+  const n = Number(v);
+  if (!n || !Number.isFinite(n)) return '';
+  return n < 1 ? `1/${Math.round(1 / n)}s` : `${Math.round(n * 10) / 10}s`;
+}
+
+async function readMeta(file) {
+  let exif = {};
+  try {
+    exif = await exifr.parse(file, {
+      tiff: true,
+      exif: true,
+      gps: true,
+      translateValues: true,
+      pick: [
+        'DateTimeOriginal', 'CreateDate', 'Make', 'Model', 'LensModel',
+        'FNumber', 'ExposureTime', 'ISO', 'FocalLength', 'ImageDescription',
+        'latitude', 'longitude',
+      ],
+    }) || {};
+  } catch {
+    // 没有 EXIF 的图片照常处理，只用文件时间
+  }
+  const { stat } = await import('node:fs/promises');
+  const xmp = await readXmp(file);
+  const taken = exif.DateTimeOriginal || exif.CreateDate || xmp.date;
+  const dates = dateParts(taken ?? (await stat(file)).mtime);
+  const model = String(exif.Model || xmp.model || '').trim();
+  const make = String(exif.Make || xmp.make || '').trim();
+  return {
+    dates,
+    nameModel: model || make || 'IMG',
+    titleModel: model || '照片',
+    camera: [make, model].filter(Boolean).join(' ').trim(),
+    lens: String(exif.LensModel || xmp.lens || '').trim(),
+    aperture: Number(exif.FNumber) || xmp.aperture,
+    shutter: formatShutter(exif.ExposureTime),
+    iso: String(exif.ISO || ''),
+    focal: Number(exif.FocalLength) || xmp.focal,
+    location: Number.isFinite(exif.latitude) && Number.isFinite(exif.longitude)
+      ? `${exif.latitude.toFixed(4)}, ${exif.longitude.toFixed(4)}`
+      : '',
+  };
+}
+
+function safeName(s) {
+  return String(s).replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'IMG';
+}
+
+function q(s) {
+  return `"${String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`;
+}
+
+function frontmatter(meta, image, thumb) {
+  const params = [
+    meta.lens && `镜头 ${meta.lens}`,
+    meta.aperture && `光圈 f/${meta.aperture}`,
+    meta.shutter && `快门 ${meta.shutter}`,
+    meta.iso && `ISO ${meta.iso}`,
+    meta.focal && `焦距 ${meta.focal}mm`,
+  ].filter(Boolean).join('，');
+
+  return [
+    '---',
+    `title: ${q(`${meta.titleModel} · ${meta.dates.iso}`)}`,
+    `image: ${q(image)}`,
+    `thumb: ${q(thumb)}`,
+    `alt: ${q(`${meta.camera || '照片'} 拍摄于 ${meta.dates.iso}`)}`,
+    `date: ${meta.dates.iso}`,
+    meta.camera && `camera: ${q(meta.camera)}`,
+    meta.lens && `lens: ${q(meta.lens)}`,
+    meta.aperture && `aperture: ${meta.aperture}`,
+    meta.shutter && `shutter: ${q(meta.shutter)}`,
+    meta.iso && Number(meta.iso) > 0 && `iso: ${Number(meta.iso)}`,
+    meta.focal && `focalLength: ${meta.focal}`,
+    meta.location && `location: ${q(meta.location)}`,
+    'draft: false',
+    '---',
+    '',
+    `拍摄于 ${meta.dates.iso} ${meta.dates.time}${params ? `，${params}` : ''}。`,
+    '',
+  ].filter(Boolean).join('\n');
+}
+
+async function makeThumb(file, out) {
+  await sharp(file).rotate().resize({ width: THUMB_WIDTH, withoutEnlargement: true }).webp({ quality: 72 }).toFile(out);
+}
 
 async function main() {
-  let files;
-  try {
-    files = await readdir(SRC);
-  } catch {
-    console.log(`没有原图目录 ${SRC}，跳过。`);
-    return;
-  }
-
-  const images = files.filter((f) => EXTS.has(path.extname(f).toLowerCase()));
-  if (images.length === 0) {
-    console.log('src/images/raw/ 里没有可处理的图片，跳过。');
-    return;
-  }
-
-  await mkdir(OUT, { recursive: true });
+  await mkdir(PUBLIC, { recursive: true });
   await mkdir(THUMBS, { recursive: true });
+  await mkdir(DISPLAY, { recursive: true });
+  await mkdir(CONTENT, { recursive: true });
 
-  let ok = 0;
-  let fail = 0;
-  for (const f of images) {
-    const name = path.basename(f, path.extname(f));
-    const input = path.join(SRC, f);
-    try {
-      await sharp(input).rotate().webp({ quality: QUALITY }).toFile(path.join(OUT, `${name}.webp`));
-      await sharp(input)
-        .rotate()
-        .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
-        .webp({ quality: 72 })
-        .toFile(path.join(THUMBS, `${name}.webp`));
-      ok += 1;
-    } catch (err) {
-      console.error(`跳过 ${f}: ${err.message}`);
-      fail += 1;
+  const sources = [
+    { dir: RAW, mode: 'compress' },
+    { dir: CONTENT, mode: 'copy' },
+    { dir: PUBLIC, mode: 'inplace' },
+  ];
+  const referenced = await referencedImages();
+
+  let processed = 0;
+  let skipped = 0;
+  const created = [];
+
+  for (const { dir, mode } of sources) {
+    for (const file of await listFiles(dir)) {
+      if (referenced.has(`photos/${path.basename(file)}`)) {
+        skipped += 1;
+        continue;
+      }
+      const meta = await readMeta(file);
+      const base = `${safeName(meta.nameModel)}_${meta.dates.compact}`;
+      if (await mdExists(base)) {
+        skipped += 1;
+        continue;
+      }
+
+      const ext = path.extname(file).toLowerCase();
+      const image = `photos/${base}${mode === 'compress' ? '.webp' : ext}`;
+      const thumb = `photos/thumbs/${base}.webp`;
+      let current = file;
+
+      if (mode === 'compress') {
+        await sharp(file).rotate().webp({ quality: QUALITY }).toFile(path.join(PUBLIC, `${base}.webp`));
+      } else if (mode === 'copy') {
+        const target = path.join(PUBLIC, `${base}${ext}`);
+        await copyFile(file, target);
+      } else if (path.basename(file) !== `${base}${ext}`) {
+        // public 里的图片统一改成「型号_时间」，避免 md 指向不存在的路径
+        const target = path.join(PUBLIC, `${base}${ext}`);
+        try {
+          await rename(file, target);
+          current = target;
+        } catch {
+          current = target; // 目标已存在时直接用它生成缩略图
+        }
+      }
+
+      await makeThumb(current, path.join(THUMBS, `${base}.webp`));
+      await writeFile(path.join(CONTENT, `${base}.md`), frontmatter(meta, image, thumb), 'utf8');
+      created.push(path.relative(ROOT, path.join(CONTENT, `${base}.md`)));
+      processed += 1;
     }
   }
 
-  console.log(`完成：${ok} 张 -> ${OUT}；缩略图 -> ${THUMBS}；失败 ${fail} 张。`);
-  console.log('接着在 src/content/photos/ 新建 md：image 填 photos/<名字>.webp，thumb 填 photos/thumbs/<名字>.webp');
+  // 无论 md 是否已存在，都为每张公开图片准备好适合放大的中等尺寸图
+  let displays = 0;
+  for (const file of await listFiles(PUBLIC)) {
+    const base = path.basename(file, path.extname(file));
+    const target = path.join(DISPLAY, `${base}.webp`);
+    try {
+      await access(target);
+      continue;
+    } catch {}
+    await sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(target);
+    displays += 1;
+  }
+
+  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，补生成放大图 ${displays} 张。`);
+  if (created.length) console.log(`生成的 md：\n  ${created.join('\n  ')}`);
 }
 
 main().catch((err) => {

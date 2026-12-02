@@ -5,6 +5,10 @@ import { formatDate, sortByDate } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
 const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draft));
+const metaLine = (p: (typeof photos)[number]) =>
+  [formatDate(p.data.date), p.data.location, p.data.camera].filter(Boolean).join(' · ');
+const displaySrc = (p: (typeof photos)[number]) =>
+  `${base}${p.data.image.replace(/^photos\//, 'photos/display/').replace(/\.[^.]+$/, '.webp')}`;
 ---
 
 <BaseLayout title="摄影">
@@ -28,17 +32,132 @@ const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draf
     {photos.length === 0 ? (
       <p class="empty">还没有照片。</p>
     ) : (
-      <div class="photo-grid">
+      <div class="photo-grid" id="photo-grid">
         {photos.map((p) => (
-          <figure class="photo-card">
+          <figure
+            class="photo-card photo-card--openable"
+            role="button"
+            tabindex="0"
+            aria-label={`查看大图：${p.data.title}`}
+            data-src={displaySrc(p)}
+            data-alt={p.data.alt}
+            data-title={p.data.title}
+            data-camera={p.data.camera ?? ''}
+            data-lens={p.data.lens ?? ''}
+            data-aperture={p.data.aperture ? `f/${p.data.aperture}` : ''}
+            data-shutter={p.data.shutter ?? ''}
+            data-iso={p.data.iso ? String(p.data.iso) : ''}
+            data-focal={p.data.focalLength ? `${p.data.focalLength}mm` : ''}
+            data-location={p.data.location ?? ''}
+          >
             <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
             <h3>{p.data.title}</h3>
-            <div class="meta">
-              {[formatDate(p.data.date), p.data.location, p.data.camera].filter(Boolean).join(' · ')}
-            </div>
+            <div class="meta">{metaLine(p)}</div>
           </figure>
         ))}
       </div>
     )}
   </div>
+
+  <!-- 放大图随页面预取，点击时只做切换，不再走运行时解码 -->
+  <div class="image-preload" aria-hidden="true">
+    {photos.map((p) => <img src={displaySrc(p)} alt="" decoding="async" />)}
+  </div>
+
+  <dialog class="lightbox" id="photo-lightbox" aria-label="照片大图">
+    <div class="lightbox-inner">
+      <img class="lightbox-img" alt="" />
+      <div class="lightbox-info">
+        <h2 class="lightbox-title"></h2>
+        <p class="lightbox-meta"></p>
+        <dl class="lightbox-specs">
+          <div data-field-row="camera"><dt>相机</dt><dd data-field="camera"></dd></div>
+          <div data-field-row="lens"><dt>镜头</dt><dd data-field="lens"></dd></div>
+          <div data-field-row="aperture"><dt>光圈</dt><dd data-field="aperture"></dd></div>
+          <div data-field-row="shutter"><dt>快门</dt><dd data-field="shutter"></dd></div>
+          <div data-field-row="iso"><dt>感光度</dt><dd data-field="iso"></dd></div>
+          <div data-field-row="focal"><dt>焦距</dt><dd data-field="focal"></dd></div>
+          <div data-field-row="location"><dt>地点</dt><dd data-field="location"></dd></div>
+        </dl>
+        <button type="button" class="lightbox-close">关闭</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const dialog = document.getElementById('photo-lightbox') as HTMLDialogElement | null;
+    const grid = document.getElementById('photo-grid');
+    if (dialog && grid) {
+      const big = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;
+      const title = dialog.querySelector<HTMLElement>('.lightbox-title')!;
+      const meta = dialog.querySelector<HTMLElement>('.lightbox-meta')!;
+      const closeButton = dialog.querySelector<HTMLButtonElement>('.lightbox-close')!;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let trigger: HTMLElement | null = null;
+
+      const fill = (card: HTMLElement) => {
+        const d = card.dataset;
+        title.textContent = d.title ?? '';
+        meta.textContent = [d.camera, d.lens, d.aperture, d.shutter, d.iso, d.focal, d.location].filter(Boolean).join(' · ');
+        for (const row of dialog.querySelectorAll<HTMLElement>('[data-field-row]')) {
+          const key = row.dataset.fieldRow ?? '';
+          const value = d[key] ?? '';
+          row.hidden = !value;
+          const dd = row.querySelector('dd');
+          if (dd) dd.textContent = value;
+        }
+      };
+
+      const showImage = (src: string, alt: string) => {
+        big.src = src;
+        big.alt = alt;
+      };
+
+      // 面板整体极轻地放大淡入，不做不等比缩放，避免图片被拉伸成“果冻”
+      const reveal = () => {
+        if (reduce) return;
+        dialog.querySelector<HTMLElement>('.lightbox-inner')?.animate(
+          [
+            { opacity: 0, transform: 'scale(.98)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' },
+        );
+      };
+
+      const open = (card: HTMLElement) => {
+        trigger = card;
+        fill(card);
+        showImage(card.dataset.src ?? '', card.dataset.alt ?? '');
+        if (!dialog.open) dialog.showModal();
+        reveal();
+      };
+
+      const close = () => {
+        if (!dialog.open) return;
+        dialog.close();
+      };
+
+      grid.addEventListener('click', (event) => {
+        const card = (event.target as HTMLElement).closest<HTMLElement>('.photo-card--openable');
+        if (card) open(card);
+      });
+      grid.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const card = (event.target as HTMLElement).closest<HTMLElement>('.photo-card--openable');
+        if (card) {
+          event.preventDefault();
+          open(card);
+        }
+      });
+      closeButton.addEventListener('click', close);
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) close();
+      });
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        close();
+      });
+    }
+  </script>
 </BaseLayout>

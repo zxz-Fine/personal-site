@@ -16,10 +16,7 @@ draft: false
 - [3. 发布到 GitHub Pages](#3-发布到-github-pages)
 - [4. 写一篇博客](#4-写一篇博客)
 - [5. 记一条笔记](#5-记一条笔记)
-- [6. 添加照片](#6-添加照片)
-  - [方式 A：直接放图（最简单）](#方式-a直接放图最简单)
-  - [方式 B：自动压缩 + 缩略图（推荐）](#方式-b自动压缩--缩略图推荐)
-  - [替换占位图](#替换占位图)
+- [6. 添加照片（一步完成）](#6-添加照片一步完成)
 - [7. 开拓一个新板块](#7-开拓一个新板块)
 - [8. 修改站点名称、导航等文案](#8-修改站点名称导航等文案)
 - [9. 常见问题与注意事项](#9-常见问题与注意事项)
@@ -181,76 +178,57 @@ draft: false
 
 > 博客和笔记目前功能上没区别，只是分成了两个栏目。想改栏目名称或字段，见第 7、8 节。
 
-## 6. 添加照片
+## 6. 添加照片（一步完成）
 
-照片由两部分组成：**图片文件** 在 `public/photos/`，**条目说明** 在 `src/content/photos/`。选一种方式：
+现在只需要把图片放进目录，跑一条命令，脚本会读 EXIF 和 XMP、按「型号_时间」重命名、生成缩略图，并自动写好 md，**不用再一张张手写**。Lightroom 导出的照片常把型号/镜头/光圈/焦距写进 XMP 而不是 EXIF，脚本会兜底读取；快门和 ISO 若文件中确实没有，就无法生成。
 
-### 方式 A：直接放图（最简单）
+**第 1 步：放图片**
 
-1. 把图片（jpg / png / webp 等）复制进 `public/photos/`，例如 `sunset.jpg`。
-2. 在 `src/content/photos/` 新建 `sunset.md`：
+| 放到哪里 | 含义 | 脚本怎么处理 |
+| --- | --- | --- |
+| `src/images/raw/` | 原图，需要压缩 | 转成 WebP + 缩略图；原图留在本地 |
+| `src/content/photos/` | 已整理好的图片 | 原样复制到 `public/photos/` + 生成缩略图 |
+| `public/photos/` | 已在站点里的图片 | 按「型号_时间」重命名 + 生成缩略图和 md |
 
-```markdown
----
-title: 海边的傍晚
-image: photos/sunset.jpg
-alt: 落日下的海滩和远处的灯塔
-date: 2026-12-02
-location: 厦门
-camera: Fujifilm X100V
-draft: false
----
+**第 2 步：运行脚本**
+
+```bash
+npm run images:optimize
 ```
 
-3. 字段说明：
+**第 3 步：检查生成结果**
+
+- `public/photos/<MODEL>_<YYYYMMDD_HHMMSS>.<ext>` —— 正图
+- `public/photos/thumbs/<MODEL>_<YYYYMMDD_HHMMSS>.webp` —— 缩略图（宽 640）
+- `public/photos/display/<MODEL>_<YYYYMMDD_HHMMSS>.webp` —— 放大查看用的中等尺寸图（宽 1600，页面预取）
+- `src/content/photos/<MODEL>_<YYYYMMDD_HHMMSS>.md` —— 自动生成的条目
+
+生成规则：
+
+- 文件名取 EXIF/XMP 里的型号 + 拍摄时间，例如 `NIKON_Z_30_20261121_170747.jpg`；没有型号时用 `IMG`。
+- md 自动填入 `title` / `image` / `thumb` / `alt` / `date` / `camera` / `lens` / `aperture` / `shutter` / `iso` / `focalLength` / `location`（有 EXIF 才写对应字段）。
+- 已经存在的 md 不会被覆盖，可以放心手写标题和正文后再跑脚本。
+- 不会重复处理同一张图：脚本按 `src/content/photos/<名字>.md` 是否存在判断，md 不存在才会转换；已被任何 md 引用的图片（比如手写的条目）也不会被重命名。
+- `public/photos/` 里还没有 md 的图片也会被扫描：自动按规则重命名并补齐 md。
+- 想改压缩质量或缩略图宽度，设置 `IMAGES_QUALITY`、`IMAGES_THUMB_WIDTH` 环境变量后再运行。
+
+**字段说明**：
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `title` | 是 | 照片标题 |
-| `image` | 是 | 图片路径，相对 `public/`，所以要以 `photos/` 开头 |
-| `alt` | 是 | 图片文字描述（必填，用于无障碍和加载失败提示） |
-| `date` | 是 | 拍摄日期 |
-| `thumb` | 否 | 缩略图路径。列表页优先用它，没填就用 `image` |
-| `location` | 否 | 拍摄地点，显示在元信息里 |
-| `camera` | 否 | 相机型号，显示在元信息里 |
+| `title` | 是 | 照片标题，脚本默认用「型号 · 日期」 |
+| `image` | 是 | 正图路径，相对 `public/`，以 `photos/` 开头 |
+| `alt` | 是 | 图片文字描述（无障碍与加载失败提示） |
+| `date` | 是 | 拍摄日期，来自 EXIF |
+| `thumb` | 否 | 缩略图路径，列表优先用它 |
+| `camera` / `lens` | 否 | 相机与镜头型号 |
+| `aperture` / `shutter` / `iso` / `focalLength` | 否 | 光圈、快门、感光度、焦距，点击放大后可见 |
+| `location` | 否 | 拍摄地点；有 GPS 时脚本写入经纬度 |
 | `draft` | 否 | 草稿开关 |
 
-4. 保存后去 `/photos/` 检查图片能正常显示。
+**摄影页**：图片按原始比例完整显示、不裁切；点击图片（或聚焦后按 Enter / 空格）放大查看大图与拍摄参数，按 Esc、点背景或「关闭」返回。
 
-### 方式 B：自动压缩 + 缩略图（推荐）
-
-原图往往很大，直接上传会拖慢网站。用内置脚本可以批量转成 WebP 并生成缩略图：
-
-1. 把原图放进 `src/images/raw/`（比如 `sunset.jpg`）。
-2. 在项目根目录运行：
-   ```bash
-   npm run images:optimize
-   ```
-3. 脚本会生成两个文件：
-   - `public/photos/sunset.webp` —— 正图（压缩后）
-   - `public/photos/thumbs/sunset.webp` —— 缩略图（宽 640 像素）
-4. 在 `src/content/photos/sunset.md` 里这样填：
-
-```markdown
----
-title: 海边的傍晚
-image: photos/sunset.webp
-thumb: photos/thumbs/sunset.webp
-alt: 落日下的海滩和远处的灯塔
-date: 2026-12-02
-location: 厦门
-camera: Fujifilm X100V
-draft: false
----
-```
-
-5. 发布后，首页和摄影列表页加载的是小缩略图，点开原图才加载大图。
-
-> 重要：`src/images/raw/` 被 Git 忽略，原图不会上传，请自己保留备份。上传到仓库的是 `public/photos/` 里生成的 WebP。想改压缩质量或缩略图宽度，设置环境变量 `IMAGES_QUALITY`、`IMAGES_THUMB_WIDTH` 后再运行脚本。
-
-### 替换占位图
-
-现在 `public/photos/` 里的 `01.svg`、`02.svg`、`03.svg` 是占位示例，`src/content/photos/` 里对应的三个 md 也是示例。把图片换成自己的之后，记得同步改 md 里的 `image`、`title`、`alt` 等字段；不想要示例直接删掉对应的 md 文件即可。
+> 注意：`src/images/raw/` 被 Git 忽略，原图不会上传，请自行备份。上传的是 `public/photos/` 里的图片和 `src/content/photos/` 里的 md。
 
 ## 7. 开拓一个新板块
 

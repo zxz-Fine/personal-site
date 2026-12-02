@@ -36,6 +36,11 @@ const photos = defineCollection({
     date: z.coerce.date(),
     location: z.string().optional(),
     camera: z.string().optional(),
+    lens: z.string().optional(),
+    aperture: z.number().optional(),
+    shutter: z.string().optional(),
+    iso: z.number().optional(),
+    focalLength: z.number().optional(),
     draft: z.boolean().default(false),
   }),
 });
