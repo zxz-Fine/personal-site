@@ -3,20 +3,22 @@ import '../styles/global.css';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE } from '../consts';
+import geistUrl from '../fonts/geist-latin.woff2?url';
+import serifUrl from '../fonts/instrument-serif.woff2?url';
+import serifItalicUrl from '../fonts/instrument-serif-italic.woff2?url';
 
 interface Props {
   title?: string;
   description?: string;
-  wide?: boolean;
 }
 
-const { title, description = SITE.description, wide = false } = Astro.props;
+const { title, description = SITE.description } = Astro.props;
 const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const base = import.meta.env.BASE_URL;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-color-mode="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -24,13 +26,57 @@ const base = import.meta.env.BASE_URL;
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href={`${base}rss.xml`} />
+    <link rel="preload" as="font" type="font/woff2" href={geistUrl} crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href={serifUrl} crossorigin="anonymous" />
+    <link rel="preload" as="font" type="font/woff2" href={serifItalicUrl} crossorigin="anonymous" />
     <title>{pageTitle}</title>
+    <script is:inline>
+      try {
+        var mode = localStorage.getItem('colorMode');
+        if (mode === 'dark' || mode === 'light') {
+          document.documentElement.setAttribute('data-color-mode', mode);
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
-    <div class:list={['shell', { 'shell--wide': wide }]}>
-      <SiteHeader />
-      <main><slot /></main>
-      <SiteFooter />
-    </div>
+    <SiteHeader />
+    <main><slot /></main>
+    <SiteFooter />
+
+    <script>
+      document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
+        button.addEventListener('click', () => {
+          const mode = button.dataset.theme;
+          if (mode !== 'light' && mode !== 'dark') return;
+          document.documentElement.setAttribute('data-color-mode', mode);
+          try { localStorage.setItem('colorMode', mode); } catch (e) {}
+        });
+      });
+
+      const time = document.getElementById('local-time');
+      const tick = () => {
+        if (time) {
+          time.textContent = new Date().toLocaleTimeString('zh-CN', {
+            hour: '2-digit', minute: '2-digit', hour12: false,
+          });
+        }
+      };
+      tick();
+      setInterval(tick, 30000);
+
+      const menuButton = document.querySelector<HTMLButtonElement>('.mobile-menu-btn');
+      const menu = document.querySelector<HTMLElement>('.mobile-menu-overlay');
+      menuButton?.addEventListener('click', () => {
+        const open = menu?.classList.toggle('open') ?? false;
+        menuButton.setAttribute('aria-expanded', String(open));
+      });
+      menu?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          menu.classList.remove('open');
+          menuButton?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    </script>
   </body>
 </html>

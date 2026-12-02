@@ -7,21 +7,23 @@ const base = import.meta.env.BASE_URL;
 const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draft));
 ---
 
-<BaseLayout title="摄影" wide>
-  <div class="section-head"><h1>摄影</h1></div>
-  {photos.length === 0 ? (
-    <p class="empty">还没有照片。</p>
-  ) : (
-    <div class="photo-grid">
-      {photos.map((p) => (
-        <figure class="photo-card">
-          <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
-          <h3>{p.data.title}</h3>
-          <div class="meta">
-            {[formatDate(p.data.date), p.data.location, p.data.camera].filter(Boolean).join(' · ')}
-          </div>
-        </figure>
-      ))}
-    </div>
-  )}
+<BaseLayout title="摄影">
+  <div class="container page">
+    <h1 class="page-title">摄影</h1>
+    {photos.length === 0 ? (
+      <p class="empty">还没有照片。</p>
+    ) : (
+      <div class="photo-grid">
+        {photos.map((p) => (
+          <figure class="photo-card">
+            <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
+            <h3>{p.data.title}</h3>
+            <div class="meta">
+              {[formatDate(p.data.date), p.data.location, p.data.camera].filter(Boolean).join(' · ')}
+            </div>
+          </figure>
+        ))}
+      </div>
+    )}
+  </div>
 </BaseLayout>

@@ -13,66 +13,66 @@ const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
 ---
 
 <BaseLayout>
-  <section class="hero">
-    <h1>{SITE.title}</h1>
-    <p>{SITE.description} 这里汇总了最近写下的东西、拍下的画面和随手记的笔记。</p>
-  </section>
+  <div class="container page">
+    <h1 class="page-title">{SITE.title}</h1>
+    <p class="page-lede">{SITE.description} 这里汇总了最近写下的东西、拍下的画面和随手记的笔记。</p>
 
-  <section class="section">
-    <div class="section-head">
-      <h2>最近的博客</h2>
-      <a href={`${base}blog/`}>查看全部 →</a>
-    </div>
-    <ul class="list">
-      {posts.map((p) => (
-        <li>
-          <div class="row">
-            <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
-            <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
-          </div>
-          {p.data.description && <p class="desc">{p.data.description}</p>}
-        </li>
-      ))}
-      {posts.length === 0 && <li class="empty">还没有文章。</li>}
-    </ul>
-  </section>
-
-  <section class="section">
-    <div class="section-head">
-      <h2>最近的照片</h2>
-      <a href={`${base}photos/`}>查看全部 →</a>
-    </div>
-    {photos.length === 0 ? (
-      <p class="empty">还没有照片。</p>
-    ) : (
-      <div class="photo-grid">
-        {photos.map((p) => (
-          <figure class="photo-card">
-            <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
-            <h3>{p.data.title}</h3>
-            <div class="meta">{formatDate(p.data.date)}</div>
-          </figure>
-        ))}
+    <section class="section">
+      <div class="section-head">
+        <h2>最近的博客</h2>
+        <a href={`${base}blog/`}>查看全部 →</a>
       </div>
-    )}
-  </section>
+      <ul class="list">
+        {posts.map((p) => (
+          <li>
+            <div class="row">
+              <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
+              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+            </div>
+            {p.data.description && <p class="desc">{p.data.description}</p>}
+          </li>
+        ))}
+        {posts.length === 0 && <li class="empty">还没有文章。</li>}
+      </ul>
+    </section>
 
-  <section class="section">
-    <div class="section-head">
-      <h2>最近的笔记</h2>
-      <a href={`${base}notes/`}>查看全部 →</a>
-    </div>
-    <ul class="list">
-      {notes.map((n) => (
-        <li>
-          <div class="row">
-            <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
-            <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
-          </div>
-          {n.data.description && <p class="desc">{n.data.description}</p>}
-        </li>
-      ))}
-      {notes.length === 0 && <li class="empty">还没有笔记。</li>}
-    </ul>
-  </section>
+    <section class="section">
+      <div class="section-head">
+        <h2>最近的照片</h2>
+        <a href={`${base}photos/`}>查看全部 →</a>
+      </div>
+      {photos.length === 0 ? (
+        <p class="empty">还没有照片。</p>
+      ) : (
+        <div class="photo-grid">
+          {photos.map((p) => (
+            <figure class="photo-card">
+              <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
+              <h3>{p.data.title}</h3>
+              <div class="meta">{formatDate(p.data.date)}</div>
+            </figure>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>最近的笔记</h2>
+        <a href={`${base}notes/`}>查看全部 →</a>
+      </div>
+      <ul class="list">
+        {notes.map((n) => (
+          <li>
+            <div class="row">
+              <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
+              <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+            </div>
+            {n.data.description && <p class="desc">{n.data.description}</p>}
+          </li>
+        ))}
+        {notes.length === 0 && <li class="empty">还没有笔记。</li>}
+      </ul>
+    </section>
+  </div>
 </BaseLayout>

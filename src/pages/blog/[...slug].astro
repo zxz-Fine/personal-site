@@ -14,7 +14,8 @@ const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
-  <article>
+  <div class="container page">
+  <article class="article">
     <div class="article-head">
       <h1>{post.data.title}</h1>
       <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
@@ -25,4 +26,5 @@ const base = import.meta.env.BASE_URL;
     <div class="prose"><Content /></div>
   </article>
   <a class="back" href={`${base}blog/`}>← 返回博客</a>
+  </div>
 </BaseLayout>

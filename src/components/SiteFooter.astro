@@ -5,6 +5,20 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
-  <span>© {year} {SITE.author}</span>
-  <a href={`${base}rss.xml`}>RSS</a>
+  <div class="container">
+    <div class="footer-top">
+      <p class="footer-plate">
+        BUILT REAL <span class="footer-plate-name">{SITE.author}</span> MADE INTENTIONAL
+      </p>
+      <div class="footer-signature">{SITE.title}</div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; {year} {SITE.author}</span>
+      <a href={`${base}rss.xml`}>RSS</a>
+    </div>
+    <div class="footer-lines" aria-hidden="true">
+      <div class="tick"></div>
+      <div class="tick"></div>
+    </div>
+  </div>
 </footer>

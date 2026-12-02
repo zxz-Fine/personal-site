@@ -8,20 +8,22 @@ const notes = sortByDate(await getCollection('notes', ({ data }) => !data.draft)
 ---
 
 <BaseLayout title="笔记">
-  <div class="section-head"><h1>笔记</h1></div>
-  <ul class="list">
-    {notes.map((n) => (
-      <li>
-        <div class="row">
-          <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
-          <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
-        </div>
-        {n.data.description && <p class="desc">{n.data.description}</p>}
-        {n.data.tags.length > 0 && (
-          <div class="tags">{n.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-        )}
-      </li>
-    ))}
-    {notes.length === 0 && <li class="empty">还没有笔记。</li>}
-  </ul>
+  <div class="container page">
+    <h1 class="page-title">笔记</h1>
+    <ul class="list">
+      {notes.map((n) => (
+        <li>
+          <div class="row">
+            <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
+            <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+          </div>
+          {n.data.description && <p class="desc">{n.data.description}</p>}
+          {n.data.tags.length > 0 && (
+            <div class="tags">{n.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+          )}
+        </li>
+      ))}
+      {notes.length === 0 && <li class="empty">还没有笔记。</li>}
+    </ul>
+  </div>
 </BaseLayout>

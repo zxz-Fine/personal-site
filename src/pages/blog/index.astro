@@ -8,20 +8,22 @@ const posts = sortByDate(await getCollection('posts', ({ data }) => !data.draft)
 ---
 
 <BaseLayout title="博客">
-  <div class="section-head"><h1>博客 / 日常</h1></div>
-  <ul class="list">
-    {posts.map((p) => (
-      <li>
-        <div class="row">
-          <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
-          <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
-        </div>
-        {p.data.description && <p class="desc">{p.data.description}</p>}
-        {p.data.tags.length > 0 && (
-          <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-        )}
-      </li>
-    ))}
-    {posts.length === 0 && <li class="empty">还没有文章。</li>}
-  </ul>
+  <div class="container page">
+    <h1 class="page-title">博客 / 日常</h1>
+    <ul class="list">
+      {posts.map((p) => (
+        <li>
+          <div class="row">
+            <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
+            <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+          </div>
+          {p.data.description && <p class="desc">{p.data.description}</p>}
+          {p.data.tags.length > 0 && (
+            <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+          )}
+        </li>
+      ))}
+      {posts.length === 0 && <li class="empty">还没有文章。</li>}
+    </ul>
+  </div>
 </BaseLayout>
