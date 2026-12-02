@@ -10,6 +10,21 @@ const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draf
 <BaseLayout title="摄影">
   <div class="container page">
     <h1 class="page-title">摄影</h1>
+
+    {photos.length > 0 && (
+      <div class="photo-contact">
+        <p class="print-caption"><span>接触印相</span><span>01 — {String(photos.length).padStart(2, '0')}</span></p>
+        <div class="contact-sheet" aria-label="照片接触印相索引">
+          {photos.slice(0, 3).map((p, i) => (
+            <figure class="contact-frame">
+              <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
+              <span class="no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+            </figure>
+          ))}
+        </div>
+      </div>
+    )}
+
     {photos.length === 0 ? (
       <p class="empty">还没有照片。</p>
     ) : (

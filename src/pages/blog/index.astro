@@ -25,5 +25,9 @@ const posts = sortByDate(await getCollection('posts', ({ data }) => !data.draft)
       ))}
       {posts.length === 0 && <li class="empty">还没有文章。</li>}
     </ul>
+    <aside class="section-aside">
+      <span class="count">{String(posts.length).padStart(2, '0')}</span>
+      <span class="count-label">篇文章 · 按时间倒序</span>
+    </aside>
   </div>
 </BaseLayout>

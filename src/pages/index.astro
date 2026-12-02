@@ -10,17 +10,56 @@ const visible = ({ data }: { data: { draft: boolean } }) => !data.draft;
 const posts = sortByDate(await getCollection('posts', visible)).slice(0, 3);
 const notes = sortByDate(await getCollection('notes', visible)).slice(0, 3);
 const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
+
+const heroPhoto = photos[0];
+const heroImage = heroPhoto ? (heroPhoto.data.thumb ?? heroPhoto.data.image) : 'photos/01.svg';
+const heroYear = heroPhoto?.data.date.getFullYear() ?? new Date().getFullYear();
+const contact = photos.length
+  ? photos.map((p, i) => ({
+      src: `${base}${p.data.thumb ?? p.data.image}`,
+      alt: p.data.alt,
+      no: String(i + 1).padStart(2, '0'),
+    }))
+  : [1, 2, 3].map((n) => ({
+      src: `${base}photos/0${n}.svg`,
+      alt: '示例照片',
+      no: `0${n}`,
+    }));
 ---
 
 <BaseLayout>
   <div class="container page">
-    <h1 class="page-title">{SITE.title}</h1>
-    <p class="page-lede">{SITE.description} 这里汇总了最近写下的东西、拍下的画面和随手记的笔记。</p>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="hero-kicker">{SITE.subtitle}</p>
+        <h1 class="hero-title">{SITE.title}</h1>
+        <p class="hero-lede">
+          记录日常、照片与想法的地方。这里收着最近写下的字、拍下的画面，和随手记下的笔记。
+        </p>
+        <a class="hero-link" href={`${base}photos/`}>看照片</a>
+      </div>
+
+      <figure class="hero-print">
+        <img src={`${base}${heroImage}`} alt={heroPhoto?.data.alt ?? '示例照片'} />
+        <figcaption class="print-caption">
+          <span class="frame-no">No. {contact[0]?.no ?? '01'}</span>
+          <span>接触印相 · {heroYear}</span>
+        </figcaption>
+        <div class="contact-sheet" aria-label="最近照片的接触印相">
+          {contact.map((item) => (
+            <figure class="contact-frame">
+              <img src={item.src} alt={item.alt} loading="lazy" />
+              <span class="no" aria-hidden="true">{item.no}</span>
+            </figure>
+          ))}
+        </div>
+      </figure>
+    </section>
 
     <section class="section">
       <div class="section-head">
         <h2>最近的博客</h2>
-        <a href={`${base}blog/`}>查看全部 →</a>
+        <a href={`${base}blog/`}>查看全部</a>
       </div>
       <ul class="list">
         {posts.map((p) => (
@@ -34,17 +73,21 @@ const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
         ))}
         {posts.length === 0 && <li class="empty">还没有文章。</li>}
       </ul>
+      <aside class="section-aside">
+        <span class="count">{String(posts.length).padStart(2, '0')}</span>
+        <span class="count-label">篇近期文字</span>
+      </aside>
     </section>
 
     <section class="section">
       <div class="section-head">
         <h2>最近的照片</h2>
-        <a href={`${base}photos/`}>查看全部 →</a>
+        <a href={`${base}photos/`}>查看全部</a>
       </div>
       {photos.length === 0 ? (
         <p class="empty">还没有照片。</p>
       ) : (
-        <div class="photo-grid">
+        <div class="photo-grid photo-grid--home">
           {photos.map((p) => (
             <figure class="photo-card">
               <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
@@ -59,7 +102,7 @@ const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
     <section class="section">
       <div class="section-head">
         <h2>最近的笔记</h2>
-        <a href={`${base}notes/`}>查看全部 →</a>
+        <a href={`${base}notes/`}>查看全部</a>
       </div>
       <ul class="list">
         {notes.map((n) => (
@@ -73,6 +116,10 @@ const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
         ))}
         {notes.length === 0 && <li class="empty">还没有笔记。</li>}
       </ul>
+      <aside class="section-aside">
+        <span class="count">{String(notes.length).padStart(2, '0')}</span>
+        <span class="count-label">条随手记录</span>
+      </aside>
     </section>
   </div>
 </BaseLayout>

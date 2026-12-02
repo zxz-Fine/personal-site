@@ -25,5 +25,9 @@ const notes = sortByDate(await getCollection('notes', ({ data }) => !data.draft)
       ))}
       {notes.length === 0 && <li class="empty">还没有笔记。</li>}
     </ul>
+    <aside class="section-aside">
+      <span class="count">{String(notes.length).padStart(2, '0')}</span>
+      <span class="count-label">条笔记 · 按时间倒序</span>
+    </aside>
   </div>
 </BaseLayout>
