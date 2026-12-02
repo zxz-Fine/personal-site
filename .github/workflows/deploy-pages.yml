@@ -24,6 +24,8 @@ jobs:
           node-version: 24
           cache: npm
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       # 用户站(<owner>.github.io)用根路径；项目站用 /<repo> 子路径。
       - name: Compute site URL and base path
