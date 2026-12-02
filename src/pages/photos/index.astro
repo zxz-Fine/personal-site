@@ -1,12 +1,43 @@
 ---
 import { getCollection } from 'astro:content';
+import path from 'node:path';
+import sharp from 'sharp';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, sortByDate } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
 const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draft));
-const metaLine = (p: (typeof photos)[number]) =>
-  [formatDate(p.data.date), p.data.location, p.data.camera].filter(Boolean).join(' · ');
+// 日期已由分组标题给出，网格里的卡片标题不再重复一遍；完整标题与规格在灯箱里
+const shortTitle = (p: (typeof photos)[number]) =>
+  p.data.title.replace(/\s*·\s*\d{4}-\d{2}-\d{2}\s*$/, '');
+// 文件名里的拍摄时刻，用作「当日底片清单」的辨识信息（标题本身高度重复）
+const frameTime = (p: (typeof photos)[number]) => {
+  const m = p.id.match(/_(\d{2})(\d{2})\d{2}(?:\.|$)/);
+  return m ? `${m[1]}:${m[2]}` : '';
+};
+const shortSpec = (p: (typeof photos)[number]) =>
+  [p.data.focalLength ? `${p.data.focalLength}mm` : '', p.data.aperture ? `f/${p.data.aperture}` : '']
+    .filter(Boolean)
+    .join(' · ') || p.data.location || '—';
+const frameLabel = (p: (typeof photos)[number]) => {
+  const label = frameTime(p) || shortTitle(p);
+  const cam = p.data.camera?.replace('NIKON CORPORATION ', '');
+  return cam ? `${label} · ${cam}` : label;
+};
+// 统一行高横排：构建期读出真实宽高比，运行时只用 CSS calc(行高 × 比例) 定宽，
+// 因此图片完整等比、彼此等高，既不需要裁剪也不需要画框/卡纸留白。
+const photoRatios = new Map<string, number>(
+  await Promise.all(
+    photos.map(async (p) => {
+      try {
+        const m = await sharp(path.join(process.cwd(), 'public', p.data.thumb ?? p.data.image)).metadata();
+        return [p.id, (m.width ?? 3) / (m.height ?? 2)] as const;
+      } catch {
+        return [p.id, 1.5] as const;
+      }
+    }),
+  ),
+);
 const displaySrc = (p: (typeof photos)[number]) =>
   `${base}${p.data.image.replace(/^photos\//, 'photos/display/').replace(/\.[^.]+$/, '.webp')}`;
 const thumbSrc = (p: (typeof photos)[number]) => `${base}${p.data.thumb ?? p.data.image}`;
@@ -25,49 +56,190 @@ const photoData = (p: (typeof photos)[number]) => ({
   'data-focal': p.data.focalLength ? `${p.data.focalLength}mm` : '',
   'data-location': p.data.location ?? '',
 });
+
+// 晾衣绳：全部底片都挂上来，每行一根绳子、两端用图钉钉住。
+// 每行保持固定间距（不足一行的整组居中，两端留空绳），因此照片数量增加时
+// 只是多挂一行，相纸疏密不会变。所有坐标构建期算好，运行时零计算。
+const PER_LINE = 10;
+const hangSource = photos;
+const rope = (() => {
+  const W = 1200;
+  const H = 280;
+  // 绳子几乎铺满容器，两端只留图钉的圆头位置
+  const left = 8;
+  const right = W - 8;
+  const top = 28;
+  const mid = (left + right) / 2;
+  const half = (right - left) / 2;
+  const sag = 68;
+  // 解 a·(cosh(half/a) − 1) = sag，a 越大垂度越小
+  let lo = 50;
+  let hi = 20000;
+  for (let i = 0; i < 60; i++) {
+    const a = (lo + hi) / 2;
+    if (a * (Math.cosh(half / a) - 1) > sag) lo = a;
+    else hi = a;
+  }
+  const a = (lo + hi) / 2;
+  // 屏幕坐标 y 向下：两端为 top，中间下垂 sag
+  const catenary = (x: number) => top + a * (Math.cosh(half / a) - Math.cosh((x - mid) / a));
+  return { W, H, left, right, a, catenary };
+})();
+
+// 间距恒定：以 10 帧一行的步长为基准，不足 10 帧的行整体居中
+const step = (rope.right - rope.left) / PER_LINE;
+const firstHangX = rope.left + step / 2;
+// 每个夹子把绳子往下拉一点，形成真实的分段波浪；周期 = 步长，两端高度对称
+const wave = (x: number) => 6 * (0.5 + 0.5 * Math.cos((2 * Math.PI * (x - firstHangX)) / step));
+const ropeY = (x: number) => rope.catenary(x) + wave(x);
+const ropePath = Array.from({ length: 181 }, (_, i) => {
+  const x = rope.left + (i / 180) * (rope.right - rope.left);
+  return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${ropeY(x).toFixed(1)}`;
+}).join(' ');
+const pinTopPct = (ropeY(rope.left) / rope.H) * 100;
+
+// 夹点在照片顶边的位置（0~1，距左边比例），固定序列保证每次构建一致。
+const CLIP_X = [0.28, 0.72, 0.42, 0.6, 0.34, 0.66, 0.5, 0.38, 0.63, 0.46, 0.57, 0.31];
+const hangLines: Array<Array<{
+  photo: (typeof photos)[number];
+  leftPct: number;
+  topPct: number;
+  clipPct: number;
+  tilt: number;
+  no: string;
+}>> = [];
+for (let start = 0; start < hangSource.length; start += PER_LINE) {
+  const items = hangSource.slice(start, start + PER_LINE);
+  const lineLeft = rope.W / 2 - ((items.length - 1) * step) / 2;
+  hangLines.push(items.map((p, i) => {
+    const x = lineLeft + i * step;
+    const y = ropeY(x);
+    const d = 3;
+    const slope = (ropeY(x + d) - ropeY(x - d)) / (2 * d);
+    const clip = CLIP_X[(start + i) % CLIP_X.length];
+    return {
+      photo: p,
+      leftPct: (x / rope.W) * 100,
+      topPct: (y / rope.H) * 100,
+      clipPct: clip * 100,
+      // 夹点与相纸中心的水平差 / 相纸半高 → 重心下垂的自然倾角
+      tilt: Math.atan(((clip - 0.5) * 2) / 1.15) * (180 / Math.PI) + Math.atan(slope) * (180 / Math.PI) * 0.25,
+      no: String(start + i + 1).padStart(2, '0'),
+    };
+  }));
+}
+
+// 按拍摄日期分组（photos 已按日期降序）
+const dateGroups: [string, typeof photos][] = [];
+for (const p of photos) {
+  const key = formatDate(p.data.date);
+  const last = dateGroups[dateGroups.length - 1];
+  if (last && last[0] === key) last[1].push(p);
+  else dateGroups.push([key, [p]]);
+}
 ---
 
 <BaseLayout title="摄影">
-  <div class="container page">
+  <div class="container container--wide page">
     <h1 class="page-title">摄影</h1>
 
     {photos.length > 0 && (
-      <div class="photo-contact">
-        <p class="print-caption"><span>接触印相</span><span>01 — {String(photos.length).padStart(2, '0')}</span></p>
-        <div class="contact-sheet" aria-label="照片接触印相索引">
-          {photos.slice(0, 3).map((p, i) => (
-            <figure
-              class="contact-frame photo-card--openable"
-              role="button"
-              tabindex="0"
-              aria-label={`查看大图：${p.data.title}`}
-              {...photoData(p)}
-            >
-              <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
-              <span class="no" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
-            </figure>
-          ))}
-        </div>
-      </div>
+      <section class="clothesline-section" aria-label="照片晾衣绳索引">
+        {hangLines.map((prints) => (
+          <div class="clothesline" style={`aspect-ratio: ${rope.W} / ${rope.H}`}>
+            <svg class="clothesline-rope" viewBox={`0 0 ${rope.W} ${rope.H}`} preserveAspectRatio="none" aria-hidden="true">
+              <path d={ropePath} />
+            </svg>
+            <span class="rope-pin rope-pin--left" style={`top: ${pinTopPct.toFixed(2)}%`} aria-hidden="true"></span>
+            <span class="rope-pin rope-pin--right" style={`top: ${pinTopPct.toFixed(2)}%`} aria-hidden="true"></span>
+            {prints.map(({ photo: p, leftPct, topPct, clipPct, tilt, no }) => (
+              <figure
+                class="hanging-print photo-card--openable"
+                style={`--x: ${leftPct}%; --y: ${topPct}%; --clip: ${clipPct.toFixed(1)}%; --tilt: ${tilt.toFixed(2)}deg`}
+                role="button"
+                tabindex="0"
+                aria-label={`查看大图：${p.data.title}`}
+                {...photoData(p)}
+              >
+                <span class="clip" aria-hidden="true"></span>
+                <img src={thumbSrc(p)} alt={p.data.alt} loading="lazy" />
+                <span class="no" aria-hidden="true">{no}</span>
+              </figure>
+            ))}
+          </div>
+        ))}
+        <p class="clothesline-caption">
+          <span>底片晾晒 · 点击放大</span>
+          <span>{hangLines.length > 1
+            ? `共 ${photos.length} 帧 · ${hangLines.length} 行`
+            : `01 — ${String(photos.length).padStart(2, '0')}`}</span>
+        </p>
+      </section>
     )}
 
     {photos.length === 0 ? (
       <p class="empty">还没有照片。</p>
     ) : (
-      <div class="photo-grid" id="photo-grid">
-        {photos.map((p) => (
-          <figure
-            class="photo-card photo-card--openable"
-            role="button"
-            tabindex="0"
-            aria-label={`查看大图：${p.data.title}`}
-            {...photoData(p)}
-          >
-            <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
-            <h3>{p.data.title}</h3>
-            <div class="meta">{metaLine(p)}</div>
-          </figure>
-        ))}
+      <div class="date-groups">
+        {dateGroups.map(([date, items]) => {
+          // 少图分组在照片行下方补一条整宽「当日记录」信息带；它只是内容补充，
+          // 不再决定版式——所有分组统一用同一套 justified rows，照片增减不退化。
+          const notes = items.length <= 4;
+          const solo = items.length === 1;
+          const only = items[0];
+          return (
+          <section class="date-group">
+            <header class="date-group-head">
+              <h2 class="date-group-title"><time datetime={date}>{date}</time></h2>
+              <span class="date-group-count">{String(items.length).padStart(2, '0')} 帧</span>
+            </header>
+            <div class="date-group-body">
+              <div class="photo-grid">
+                {items.map((p, i) => (
+                  <figure
+                    class="photo-card photo-card--openable"
+                    style={`--ratio: ${(photoRatios.get(p.id) ?? 1.5).toFixed(4)}`}
+                    role="button"
+                    tabindex="0"
+                    aria-label={`查看大图：${p.data.title}`}
+                    {...photoData(p)}
+                  >
+                    <img src={thumbSrc(p)} alt={p.data.alt} loading="lazy" />
+                    <h3><span class="frame-no">{String(i + 1).padStart(2, '0')} · </span>{shortTitle(p)}</h3>
+                  </figure>
+                ))}
+              </div>
+              {notes && (
+                <aside class="group-archive" aria-label="当日档案记录">
+                  <p class="archive-kicker">FRAME 01 — {String(items.length).padStart(2, '0')} / 当日记录</p>
+                  {solo ? (
+                    <dl class="archive-specs">
+                      <div><dt>拍摄日期</dt><dd>{date}</dd></div>
+                      {only.data.camera && <div><dt>相机</dt><dd>{only.data.camera}</dd></div>}
+                      {only.data.lens && <div><dt>镜头</dt><dd>{only.data.lens}</dd></div>}
+                      {only.data.aperture && <div><dt>光圈</dt><dd>f/{only.data.aperture}</dd></div>}
+                      {only.data.shutter && <div><dt>快门</dt><dd>{only.data.shutter}</dd></div>}
+                      {only.data.iso && <div><dt>感光度</dt><dd>ISO {only.data.iso}</dd></div>}
+                      {only.data.focalLength && <div><dt>焦距</dt><dd>{only.data.focalLength}mm</dd></div>}
+                      {only.data.location && <div><dt>地点</dt><dd>{only.data.location}</dd></div>}
+                    </dl>
+                  ) : (
+                    <ol class="archive-list">
+                      {items.map((p, i) => (
+                        <li>
+                          <span class="frame-no">{String(i + 1).padStart(2, '0')}</span>
+                          <span class="point">{frameLabel(p)}</span>
+                          <span class="spec">{shortSpec(p)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </aside>
+              )}
+            </div>
+          </section>
+          );
+        })}
       </div>
     )}
   </div>
@@ -178,9 +350,11 @@ const photoData = (p: (typeof photos)[number]) => ({
 
         scope.addEventListener('click', (event) => {
           const target = event.target as HTMLElement;
+          // 只有真正点在照片上才放大：装裱卡纸留白、标题、说明都不算照片，
+          // 避免「鼠标放在红框空白处也放大」和 container 大于图片的错觉。
+          if (!target.closest('img')) return;
           const card = target.closest<HTMLElement>('.photo-card--openable');
-          // 卡片被网格拉高后，空白区的 target 就是 figure 自身；只响应卡片内的实际内容
-          if (card && target !== card) open(card);
+          if (card) open(card);
         });
         scope.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -199,6 +373,97 @@ const photoData = (p: (typeof photos)[number]) => ({
           close();
         });
       }
+    });
+
+    // 归档区 justified rows：flex-wrap 的「自然换行」在照片一多就产生参差
+    // 右边缘和孤行。这里按当前视口做最优分行（最小化各行行高与目标行高的
+    // 偏差），再把每行包成独立 flex 容器；行内仍由 grow=ratio 自动铺满且严格
+    // 等高。用移动既有节点的方式重建 DOM，灯箱持有的焦点引用不会失效。
+    let lastObserver: ResizeObserver | null = null;
+    document.addEventListener('astro:page-load', () => {
+      lastObserver?.disconnect();
+      // 所有分组（含单帧、含少图分组）都走同一套分区，不再按张数切版式：
+      // 只要照片数量变化，逐个 grid 按自己的实际宽度重算即可，不会出现
+      // 「某组被排除在分区之外 → 自然换行 → 孤行」的退化。
+      const grids = [...document.querySelectorAll<HTMLElement>('.date-group .photo-grid')];
+      const widths = new WeakMap<HTMLElement, number>();
+
+      const unwrap = (grid: HTMLElement) => {
+        if (!grid.classList.contains('is-partitioned')) return;
+        for (const row of [...grid.querySelectorAll<HTMLElement>(':scope > .photo-row')]) {
+          while (row.firstChild) grid.appendChild(row.firstChild);
+          row.remove();
+        }
+        grid.classList.remove('is-partitioned');
+      };
+
+      const justify = (grid: HTMLElement) => {
+        unwrap(grid);
+        const cards = [...grid.querySelectorAll<HTMLElement>(':scope > .photo-card')];
+        if (!cards.length) return;
+        const cs = getComputedStyle(grid);
+        const W = grid.clientWidth;
+        const H = parseFloat(cs.getPropertyValue('--row-h')) || 150;
+        const cap = parseFloat(cs.getPropertyValue('--row-cap')) || 1.55;
+        const gapX = parseFloat(cs.columnGap) || 20;
+        const ratios = cards.map((c) => parseFloat(getComputedStyle(c).getPropertyValue('--ratio')) || 1.5);
+        const n = cards.length;
+
+        // 代价按「触顶后的实际行高」计算，而不是理论行高：照片少的行会触顶，
+        // 实际高度被 cap 限制，此时再按理论值惩罚会把它们错误地拆成孤行。
+        const cost = (i: number, j: number) => {
+          const k = j - i + 1;
+          let sum = 0;
+          for (let t = i; t <= j; t++) sum += ratios[t];
+          const hRow = (W - gapX * (k - 1)) / sum;
+          const hEff = Math.min(hRow, H * cap);
+          let c = (hEff - H) ** 2;
+          if (k === 1) c += (0.8 * H) ** 2;                       // 抑制孤零零一行
+          if (hRow < H * 0.6) c += (1.2 * H) ** 2;                 // 抑制一行塞太多张、照片过矮
+          if (hRow > H * cap) c += (0.35 * H) ** 2;                // 触顶留白，轻度惩罚
+          return c;
+        };
+        const dp = Array<number>(n + 1).fill(Infinity);
+        const prev = Array<number>(n + 1).fill(0);
+        dp[0] = 0;
+        for (let j = 1; j <= n; j++) {
+          for (let i = 1; i <= j; i++) {
+            const v = dp[i - 1] + cost(i - 1, j - 1);
+            if (v < dp[j]) { dp[j] = v; prev[j] = i - 1; }
+          }
+        }
+        const spans: [number, number][] = [];
+        for (let end = n; end > 0; ) {
+          const start = prev[end];
+          spans.unshift([start, end]);
+          end = start;
+        }
+        const frag = document.createDocumentFragment();
+        for (const [start, end] of spans) {
+          const row = document.createElement('div');
+          row.className = 'photo-row';
+          let sum = 0;
+          for (let t = start; t < end; t++) { row.appendChild(cards[t]); sum += ratios[t]; }
+          const hRow = (W - gapX * (end - start - 1)) / sum;
+          if (hRow > H * cap) row.classList.add('photo-row--capped');
+          frag.appendChild(row);
+        }
+        grid.appendChild(frag);
+        grid.classList.add('is-partitioned');
+      };
+
+      const relayout = (grid: HTMLElement) => {
+        const w = Math.round(grid.clientWidth);
+        if (!w || widths.get(grid) === w) return; // 高度变化也会触发 observer，只在宽度变化时重排
+        widths.set(grid, w);
+        justify(grid);
+      };
+      for (const grid of grids) relayout(grid);
+      const ro = new ResizeObserver((entries) => {
+        for (const e of entries) relayout(e.target as HTMLElement);
+      });
+      for (const grid of grids) ro.observe(grid);
+      lastObserver = ro;
     });
   </script>
 </BaseLayout>

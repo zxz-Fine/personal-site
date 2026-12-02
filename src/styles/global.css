@@ -94,6 +94,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   width: min(var(--container), 100% - (var(--pad) * 2));
   margin-inline: auto;
 }
+/* 摄影页把左右两侧的空白用起来：绳子、分组分隔线与归档照片都随之铺得更宽。
+   只放宽这一页，首页/文章仍保持适合阅读的 1200px 栏宽。 */
+.container--wide { width: min(100% - (var(--pad) * 2), 1760px); }
 
 @keyframes enter {
   from { opacity: 0; transform: translateY(8px); }
@@ -319,6 +322,284 @@ html[data-color-mode='dark'] [data-theme='dark'] {
 .photo-contact { grid-column: 1 / 6; margin-bottom: 40px; }
 .photo-contact .contact-sheet { margin-top: 8px; }
 
+/* ---------- 晾衣绳照片索引 ---------- */
+.clothesline-section { grid-column: 1 / -1; margin: 4px 0 56px; }
+.clothesline { position: relative; width: 100%; }
+.clothesline + .clothesline { margin-top: 6px; }
+.clothesline-rope {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.clothesline-rope path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+/* 两端图钉：圆头 + 斜插的针杆，像把红线钉在墙上撑起来 */
+.rope-pin {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%,
+    color-mix(in srgb, var(--ink) 42%, #fff) 0%,
+    var(--ink-secondary) 45%, var(--ink) 100%);
+  border: 1px solid color-mix(in srgb, var(--paper) 55%, var(--ink));
+  box-shadow: 0 3px 5px rgb(43 41 38 / .35), inset -2px -2px 3px rgb(0 0 0 / .22);
+  z-index: 4;
+}
+.rope-pin::after {
+  content: '';
+  position: absolute;
+  top: 55%;
+  left: 52%;
+  width: 2px;
+  height: 11px;
+  transform: translate(-50%, 0) rotate(16deg);
+  transform-origin: top center;
+  border-radius: 0 0 2px 2px;
+  background: var(--ink-muted);
+  z-index: -1;
+}
+.rope-pin--left { left: .7%; }
+.rope-pin--right { left: 99.3%; }
+.hanging-print {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: clamp(54px, 8.6%, 160px);
+  margin: 0;
+  padding: 4px 4px 16px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: 0 6px 12px rgb(43 41 38 / .14), 0 1px 2px rgb(43 41 38 / .1);
+  /* 绕夹点旋转：重心自然下垂，transform-origin 与夹子同一位置 */
+  transform: translate(-50%, -4px) rotate(var(--tilt));
+  transform-origin: var(--clip) 0;
+  transition: transform 260ms cubic-bezier(.22, 1, .36, 1), box-shadow 260ms ease, z-index 0s;
+}
+.hanging-print .clip {
+  position: absolute;
+  top: -11px;
+  left: var(--clip);
+  width: 11px;
+  height: 16px;
+  transform: translateX(-50%);
+  background: var(--ink-secondary);
+  border: 1px solid var(--ink);
+  border-radius: 2px 2px 1px 1px;
+  z-index: 1;
+}
+.hanging-print .clip::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 50%;
+  width: 1px;
+  background: var(--paper);
+  opacity: .55;
+}
+/* 相纸按图片真实比例完整显示：竖幅不再被 4:3 + cover 裁掉上下。
+   相纸高度随比例变化，是真实晾衣绳上长短不一的感觉。 */
+.hanging-print img {
+  width: 100%;
+  height: auto;
+  filter: grayscale(100%);
+  transition: filter 240ms ease;
+}
+.hanging-print .no {
+  position: absolute;
+  bottom: 2px;
+  left: 5px;
+  font-family: var(--font-mono);
+  font-size: .55rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hanging-print:hover {
+  transform: translate(-50%, -8px) rotate(0deg) scale(1.06);
+  box-shadow: 0 14px 26px rgb(43 41 38 / .2);
+  z-index: 3;
+}
+/* hover 时夹子随相纸一起摆正：伪元素继承父级旋转，无需额外位移 */
+.hanging-print:hover img { filter: none; }
+.clothesline-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: -2px;
+  font-size: .7rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按日期归档的彩色照片 */
+.date-groups { grid-column: 1 / -1; display: grid; gap: 56px; }
+.date-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  margin-bottom: 20px;
+}
+.date-group-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.date-group-count {
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  color: var(--ink-muted);
+}
+
+/* 归档区：justified rows —— 每一行精确铺满分组宽度、行内严格等高。
+   等宽网格会把不同比例的照片挤成「只占格位一角 + 大片留白」；装裱画框
+   又把留白框成一圈难看的框线；单纯 flex-wrap 自然换行、或者按张数把分组
+   切成「右栏档案双栏」，在照片增减时都会立刻退化成参差右边缘与孤行
+   （2 帧变 3 帧就会掉一张到第二行）。这里所有分组统一走同一套版式：
+   每行把剩余宽度按各图真实比例分掉，于是每行左右边界都与分组对齐。
+
+   数学：第 i 张卡 flex-basis = H·rᵢ，flex-grow = rᵢ（rᵢ 由构建期 sharp 读出）。
+   某行扣掉 gap 后可用宽 W′、free space F = W′ − Σ(H·rᵢ)，按 grow 权重分配后
+     wᵢ = H·rᵢ + F·rᵢ/Σrᵢ = rᵢ·(H + F/Σrᵢ) = rᵢ·H_row
+   故同行所有照片高度都等于 H_row，图片 width:100%/height:auto 天然完整等比，
+   且 Σwᵢ = W′。max-width = cap·H·rᵢ 给行高设上限，照片少的分组不会被拉成
+   巨幅大图，触顶时整行同时触顶（行内仍等高），余宽成为有意的编辑式留白。
+
+   分行由脚本按视口做最优划分；即使脚本未执行，flex-wrap + grow=ratio 也会
+   让每一行自动铺满，不会出现参差右边缘 —— 版式不依赖 JS 才能成立。 */
+.date-group-body { display: block; }
+.date-group .photo-grid {
+  --row-h: clamp(120px, calc((100vw - 96px) / 7), 168px);
+  --row-cap: 1.55;
+  grid-column: auto; /* 覆盖基础 .photo-grid 在 12 栏页面网格里的 1/-1 */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px 20px;
+}
+.date-group .photo-card {
+  flex: var(--ratio, 1.5) 0 calc(var(--row-h) * var(--ratio, 1.5));
+  max-width: calc(var(--row-h) * var(--row-cap) * var(--ratio, 1.5));
+  min-width: 0;
+  text-align: left;
+}
+/* 脚本完成最优分行后：每行独立成容器，行内仍靠 grow=ratio 自动铺满并等高 */
+.photo-grid.is-partitioned { display: flex; flex-direction: column; gap: 28px; }
+.photo-grid.is-partitioned .photo-row { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 20px; }
+.photo-grid.is-partitioned .photo-card { flex: var(--ratio, 1.5) 1 0; max-width: none; }
+/* 触顶行：整行固定为 cap·H 高，右侧留白是对称的编辑式留白，不再拉伸 */
+.photo-grid.is-partitioned .photo-row--capped .photo-card {
+  flex: 0 0 calc(var(--row-h) * var(--row-cap) * var(--ratio, 1.5));
+}
+.date-group .photo-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  box-shadow: 0 1px 5px rgb(43 41 38 / .18);
+}
+.date-group .photo-card h3 {
+  font-size: .8125rem;
+  font-weight: 400;
+  line-height: 1.35;
+  margin-top: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 帧号改为构建期写死，DOM 分行重排后编号依然稳定 */
+.date-group .photo-card .frame-no {
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  color: var(--ink-muted);
+}
+/* 键盘焦点只圈住照片本身，不圈整张卡片（含标题），
+   避免关闭灯箱后出现「红框比照片大一圈」。 */
+.photo-card--openable:focus-visible { outline: none; }
+.photo-card--openable:focus-visible img,
+.hanging-print.photo-card--openable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* 少图分组的「当日档案记录」：作为照片行下方的整宽信息带，把版面收口。
+   不再做右栏分栏——照片张数一变，固定右栏就会留下参差的竖线和半页空白。 */
+.group-archive {
+  margin-top: 30px;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 30%, transparent);
+  padding-top: 14px;
+}
+.archive-kicker {
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  letter-spacing: .06em;
+  color: var(--ink-muted);
+  margin: 0 0 12px;
+}
+/* 单帧：规格横向均分整宽，形成一条细信息带 */
+.archive-specs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 32px;
+  margin: 0;
+}
+.archive-specs > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+  flex: 1 1 120px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--rule) 16%, transparent);
+  font-size: .75rem;
+}
+.archive-specs dt { color: var(--ink-muted); white-space: nowrap; }
+.archive-specs dd { margin: 0; font-variant-numeric: tabular-nums; }
+/* 2–4 帧分组的「当日底片清单」：按帧数分列，整宽铺开不再留半页空白 */
+.archive-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  column-gap: 32px;
+}
+.archive-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--rule) 18%, transparent);
+  font-size: .8125rem;
+  min-width: 0;
+}
+.archive-list .frame-no { font-family: var(--font-mono); font-size: .6875rem; color: var(--ink-muted); flex: 0 0 auto; }
+.archive-list .point { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archive-list .spec {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: .6875rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
 /* ---------- sections ---------- */
 .section {
   grid-column: 1 / -1;
@@ -421,7 +702,8 @@ html[data-color-mode='dark'] [data-theme='dark'] {
   transition: filter 240ms ease, transform 240ms ease;
 }
 .photo-card--openable { cursor: default; }
-.photo-card--openable > * { cursor: zoom-in; }
+/* 只有照片本身是「可放大」的热区；卡纸留白、标题、说明都保持普通光标 */
+.photo-card--openable img { cursor: zoom-in; }
 .photo-card img:hover { filter: none; transform: scale(1.03); }
 .photo-card h3 {
   font-family: var(--font-display);
@@ -720,10 +1002,15 @@ html[data-color-mode='dark'] [data-theme='dark'] {
 @media (max-width: 900px) {
   .header-location { display: none; }
   .page-title, .list, .article, .back, .hero-copy, .hero-print,
-  .section-aside, .photo-grid, .photo-contact { grid-column: 1 / -1; }
+  .section-aside, .photo-grid, .photo-contact, .clothesline-section { grid-column: 1 / -1; }
   .article-aside { display: none; }
   .hero { grid-template-columns: 1fr; row-gap: 32px; }
   .hero-copy, .hero-print { grid-column: 1 / -1; }
+  /* 中等宽度只收紧间距，行高仍由 clamp 随视口自适应，保证排成完整一行 */
+  .date-group .photo-grid { gap: 24px 16px; }
+  .photo-grid.is-partitioned { gap: 24px; }
+  .photo-grid.is-partitioned .photo-row { gap: 16px; }
+  .group-archive { margin-top: 24px; }
 }
 
 @media (max-width: 640px) {
@@ -757,7 +1044,22 @@ html[data-color-mode='dark'] [data-theme='dark'] {
   .hero-lede { font-size: 1rem; margin-top: 16px; }
   .hero-link { margin-top: 24px; }
   .contact-sheet { gap: 4px; }
+  /* 窄屏下每帧更小、绳子更高，避免相邻相纸重叠；两行各自独立 */
+  .clothesline { aspect-ratio: 1200 / 340 !important; }
+  .hanging-print { width: clamp(30px, 8.2%, 60px); padding: 2px 2px 10px; }
+  .hanging-print .no { font-size: .4rem; bottom: 1px; left: 2px; }
+  .rope-pin { width: 9px; height: 9px; }
+  .rope-pin::after { height: 7px; }
+  .clothesline-caption { font-size: .65rem; }
   .photo-grid { grid-template-columns: 1fr; row-gap: 32px; }
+  /* 窄屏继续用统一行高横排，只缩小行高与间距；照片仍然完整、等高、无框 */
+  .date-group .photo-grid { --row-h: 120px; gap: 18px 12px; }
+  .photo-grid.is-partitioned { gap: 18px; }
+  .photo-grid.is-partitioned .photo-row { gap: 12px; }
+  .group-archive { margin-top: 20px; }
+  .archive-specs > div { flex-basis: 42%; }
+  .archive-list { grid-template-columns: minmax(0, 1fr); }
+  .date-group .photo-card h3 { font-size: .75rem; margin-top: 7px; }
   .lightbox-inner {
     flex-direction: column;
     gap: 16px;
@@ -780,4 +1082,5 @@ html[data-color-mode='dark'] [data-theme='dark'] {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .photo-card img:hover, .contact-frame img:hover { transform: none; }
+  .hanging-print, .hanging-print:hover { transform: translate(-50%, -4px) rotate(var(--tilt)); }
 }
