@@ -23,15 +23,17 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/configure-pages@v5
 
       # 用户站(<owner>.github.io)用根路径；项目站用 /<repo> 子路径。
       - name: Compute site URL and base path
         id: site
         run: |
-          OWNER="${GITHUB_REPOSITORY_OWNER}"
+          OWNER="$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
           REPO="${GITHUB_REPOSITORY#*/}"
           echo "url=https://${OWNER}.github.io" >> "$GITHUB_OUTPUT"
-          if [ "$REPO" = "${OWNER}.github.io" ]; then
+          OWNER_SITE="$(echo "${REPO}" | tr '[:upper:]' '[:lower:]')"
+          if [ "$OWNER_SITE" = "${OWNER}.github.io" ]; then
             echo "base=/" >> "$GITHUB_OUTPUT"
           else
             echo "base=/${REPO}" >> "$GITHUB_OUTPUT"
@@ -43,7 +45,6 @@ jobs:
           SITE_URL: ${{ steps.site.outputs.url }}
           BASE_PATH: ${{ steps.site.outputs.base }}
         run: npm run build
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

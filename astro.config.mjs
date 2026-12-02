@@ -7,7 +7,10 @@ import sitemap from '@astrojs/sitemap';
 // GitHub Pages 用户站 / 自定义域名：SITE_URL=https://<域名>  BASE_PATH=/
 // Cloudflare Pages：SITE_URL=https://<project>.pages.dev  BASE_PATH=/
 const SITE_URL = process.env.SITE_URL || 'http://localhost:4321';
-const BASE_PATH = process.env.BASE_PATH || '/';
+// 统一补尾部斜杠：Astro 的 import.meta.env.BASE_URL 原样返回 base，
+// 若为 '/personal-site' 则页面中 `${base}blog/` 会拼成 '/personal-siteblog/'。
+const rawBase = process.env.BASE_PATH || '/';
+const BASE_PATH = rawBase === '/' ? '/' : `${rawBase.replace(/\/+$/, '')}/`;
 
 export default defineConfig({
   site: SITE_URL,
