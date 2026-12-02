@@ -96,105 +96,109 @@ const photoData = (p: (typeof photos)[number]) => ({
   </dialog>
 
   <script>
-    const dialog = document.getElementById('photo-lightbox') as HTMLDialogElement | null;
-    const scope = document.querySelector<HTMLElement>('.page');
-    if (dialog && scope) {
-      const big = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;
-      const title = dialog.querySelector<HTMLElement>('.lightbox-title')!;
-      const meta = dialog.querySelector<HTMLElement>('.lightbox-meta')!;
-      const closeButton = dialog.querySelector<HTMLButtonElement>('.lightbox-close')!;
-      const downloadLink = dialog.querySelector<HTMLAnchorElement>('.lightbox-download')!;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let trigger: HTMLElement | null = null;
+    // ClientRouter 下打包脚本只执行一次、且 body 会被替换，
+    // 因此每次页面加载/导航后都要重新绑定，否则回到摄影页点击无反应。
+    document.addEventListener('astro:page-load', () => {
+      const dialog = document.getElementById('photo-lightbox') as HTMLDialogElement | null;
+      const scope = document.querySelector<HTMLElement>('.page');
+      if (dialog && scope) {
+        const big = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;
+        const title = dialog.querySelector<HTMLElement>('.lightbox-title')!;
+        const meta = dialog.querySelector<HTMLElement>('.lightbox-meta')!;
+        const closeButton = dialog.querySelector<HTMLButtonElement>('.lightbox-close')!;
+        const downloadLink = dialog.querySelector<HTMLAnchorElement>('.lightbox-download')!;
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let trigger: HTMLElement | null = null;
 
-      const fill = (card: HTMLElement) => {
-        const d = card.dataset;
-        title.textContent = d.title ?? '';
-        downloadLink.href = d.original ?? '#';
-        meta.textContent = [d.camera, d.lens, d.aperture, d.shutter, d.iso, d.focal, d.location].filter(Boolean).join(' · ');
-        for (const row of dialog.querySelectorAll<HTMLElement>('[data-field-row]')) {
-          const key = row.dataset.fieldRow ?? '';
-          const value = d[key] ?? '';
-          row.hidden = !value;
-          const dd = row.querySelector('dd');
-          if (dd) dd.textContent = value;
-        }
-      };
-
-      let loadToken = 0;
-
-      // 先用已缓存的缩略图占位，后台 new Image() 加载清晰大图，到达后替换；token 防快速连点竞态
-      const showImage = (card: HTMLElement) => {
-        const src = card.dataset.src ?? '';
-        const thumb = card.dataset.thumb ?? card.querySelector<HTMLImageElement>('img')?.getAttribute('src') ?? '';
-        big.alt = card.dataset.alt ?? '';
-        if (!src) {
-          if (thumb) big.src = thumb;
-          return;
-        }
-        if (big.getAttribute('src') !== src && thumb) big.src = thumb;
-        const token = ++loadToken;
-        const loader = new Image();
-        loader.decoding = 'async';
-        loader.onload = () => {
-          if (token === loadToken) big.src = src;
+        const fill = (card: HTMLElement) => {
+          const d = card.dataset;
+          title.textContent = d.title ?? '';
+          downloadLink.href = d.original ?? '#';
+          meta.textContent = [d.camera, d.lens, d.aperture, d.shutter, d.iso, d.focal, d.location].filter(Boolean).join(' · ');
+          for (const row of dialog.querySelectorAll<HTMLElement>('[data-field-row]')) {
+            const key = row.dataset.fieldRow ?? '';
+            const value = d[key] ?? '';
+            row.hidden = !value;
+            const dd = row.querySelector('dd');
+            if (dd) dd.textContent = value;
+          }
         };
-        loader.src = src;
-      };
 
-      // 面板整体极轻地放大淡入，不做不等比缩放，避免图片被拉伸成“果冻”
-      const reveal = () => {
-        if (reduce) return;
-        dialog.querySelector<HTMLElement>('.lightbox-inner')?.animate(
-          [
-            { opacity: 0, transform: 'scale(.98)' },
-            { opacity: 1, transform: 'none' },
-          ],
-          { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' },
-        );
-      };
+        let loadToken = 0;
 
-      const open = (card: HTMLElement) => {
-        trigger = card;
-        fill(card);
-        showImage(card);
-        if (!dialog.open) dialog.showModal();
-        // 弹窗打开时锁定背景滚动，避免背后页面跟着滚
-        document.body.style.overflow = 'hidden';
-        reveal();
-      };
+        // 先用已缓存的缩略图占位，后台 new Image() 加载清晰大图，到达后替换；token 防快速连点竞态
+        const showImage = (card: HTMLElement) => {
+          const src = card.dataset.src ?? '';
+          const thumb = card.dataset.thumb ?? card.querySelector<HTMLImageElement>('img')?.getAttribute('src') ?? '';
+          big.alt = card.dataset.alt ?? '';
+          if (!src) {
+            if (thumb) big.src = thumb;
+            return;
+          }
+          if (big.getAttribute('src') !== src && thumb) big.src = thumb;
+          const token = ++loadToken;
+          const loader = new Image();
+          loader.decoding = 'async';
+          loader.onload = () => {
+            if (token === loadToken) big.src = src;
+          };
+          loader.src = src;
+        };
 
-      const close = () => {
-        if (!dialog.open) return;
-        dialog.close();
-        document.body.style.overflow = '';
-        // 焦点退回触发卡片，保持键盘操作位置
-        if (trigger && document.contains(trigger)) trigger.focus();
-        trigger = null;
-      };
+        // 面板整体极轻地放大淡入，不做不等比缩放，避免图片被拉伸成“果冻”
+        const reveal = () => {
+          if (reduce) return;
+          dialog.querySelector<HTMLElement>('.lightbox-inner')?.animate(
+            [
+              { opacity: 0, transform: 'scale(.98)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' },
+          );
+        };
 
-      scope.addEventListener('click', (event) => {
-        const target = event.target as HTMLElement;
-        const card = target.closest<HTMLElement>('.photo-card--openable');
-        // 卡片被网格拉高后，空白区的 target 就是 figure 自身；只响应卡片内的实际内容
-        if (card && target !== card) open(card);
-      });
-      scope.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        const card = (event.target as HTMLElement).closest<HTMLElement>('.photo-card--openable');
-        if (card) {
+        const open = (card: HTMLElement) => {
+          trigger = card;
+          fill(card);
+          showImage(card);
+          if (!dialog.open) dialog.showModal();
+          // 弹窗打开时锁定背景滚动，避免背后页面跟着滚
+          document.body.style.overflow = 'hidden';
+          reveal();
+        };
+
+        const close = () => {
+          if (!dialog.open) return;
+          dialog.close();
+          document.body.style.overflow = '';
+          // 焦点退回触发卡片，保持键盘操作位置
+          if (trigger && document.contains(trigger)) trigger.focus();
+          trigger = null;
+        };
+
+        scope.addEventListener('click', (event) => {
+          const target = event.target as HTMLElement;
+          const card = target.closest<HTMLElement>('.photo-card--openable');
+          // 卡片被网格拉高后，空白区的 target 就是 figure 自身；只响应卡片内的实际内容
+          if (card && target !== card) open(card);
+        });
+        scope.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          const card = (event.target as HTMLElement).closest<HTMLElement>('.photo-card--openable');
+          if (card) {
+            event.preventDefault();
+            open(card);
+          }
+        });
+        closeButton.addEventListener('click', close);
+        dialog.addEventListener('click', (event) => {
+          if (event.target === dialog) close();
+        });
+        dialog.addEventListener('cancel', (event) => {
           event.preventDefault();
-          open(card);
-        }
-      });
-      closeButton.addEventListener('click', close);
-      dialog.addEventListener('click', (event) => {
-        if (event.target === dialog) close();
-      });
-      dialog.addEventListener('cancel', (event) => {
-        event.preventDefault();
-        close();
-      });
-    }
+          close();
+        });
+      }
+    });
   </script>
 </BaseLayout>
