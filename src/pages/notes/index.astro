@@ -4,18 +4,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, sortByDate } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
+const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 const notes = sortByDate(await getCollection('notes', ({ data }) => !data.draft));
 ---
 
 <BaseLayout title="笔记">
   <div class="container page">
-    <h1 class="page-title">笔记</h1>
+    <h1 class="page-title" style="view-transition-name: origin-title">笔记</h1>
     <ul class="list">
       {notes.map((n) => (
         <li>
           <div class="row">
-            <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
-            <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+            <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
+            <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
           </div>
           {n.data.description && <p class="desc">{n.data.description}</p>}
           {n.data.tags.length > 0 && (

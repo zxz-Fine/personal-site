@@ -11,20 +11,21 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content } = await render(post);
 const base = import.meta.env.BASE_URL;
+const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
   <div class="container page">
   <article class="article">
     <div class="article-head">
-      <h1>{post.data.title}</h1>
-      <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+      <h1 style={`view-transition-name: post-${vtName(post.id)}`}>{post.data.title}</h1>
+      <time datetime={post.data.date.toISOString()} style={`view-transition-name: post-${vtName(post.id)}-date`}>{formatDate(post.data.date)}</time>
       {post.data.tags.length > 0 && (
         <div class="tags">{post.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
       )}
     </div>
     <div class="prose"><Content /></div>
   </article>
-  <a class="back" href={`${base}blog/`}>← 返回博客</a>
+  <a class="back" href={`${base}blog/`} style="view-transition-name: origin-title">← 返回博客</a>
   </div>
 </BaseLayout>

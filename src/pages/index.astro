@@ -5,6 +5,7 @@ import { SITE } from '../consts';
 import { formatDate, sortByDate } from '../utils/format';
 
 const base = import.meta.env.BASE_URL;
+const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 const visible = ({ data }: { data: { draft: boolean } }) => !data.draft;
 
 const posts = sortByDate(await getCollection('posts', visible)).slice(0, 3);
@@ -65,8 +66,8 @@ const contact = photos.length
         {posts.map((p) => (
           <li>
             <div class="row">
-              <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
-              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              <a class="row-title" href={`${base}blog/${p.id}/`} style={`view-transition-name: post-${vtName(p.id)}`}>{p.data.title}</a>
+              <time datetime={p.data.date.toISOString()} style={`view-transition-name: post-${vtName(p.id)}-date`}>{formatDate(p.data.date)}</time>
             </div>
             {p.data.description && <p class="desc">{p.data.description}</p>}
           </li>
@@ -108,8 +109,8 @@ const contact = photos.length
         {notes.map((n) => (
           <li>
             <div class="row">
-              <a class="row-title" href={`${base}notes/${n.id}/`}>{n.data.title}</a>
-              <time datetime={n.data.date.toISOString()}>{formatDate(n.data.date)}</time>
+              <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
+              <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
             </div>
             {n.data.description && <p class="desc">{n.data.description}</p>}
           </li>

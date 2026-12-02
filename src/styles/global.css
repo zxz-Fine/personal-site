@@ -100,6 +100,44 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* ---------- view transitions: list row -> article ---------- */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-group(*) {
+  z-index: 10;
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+}
+::view-transition-group(root) { z-index: 0; }
+
+::view-transition-old(*) {
+  animation: vt-fade-out 220ms cubic-bezier(.32, .72, 0, 1) both;
+}
+::view-transition-new(*) {
+  animation: vt-fade-in 220ms cubic-bezier(.32, .72, 0, 1) both;
+}
+
+@keyframes vt-fade-out {
+  0% { opacity: 1; }
+  35%, 100% { opacity: 0; }
+}
+@keyframes vt-fade-in {
+  0%, 15% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) { animation: none !important; }
+  ::view-transition-old(*) { animation: none !important; opacity: 0; }
+  ::view-transition-new(*) { animation: vt-reduced-fade 150ms ease both !important; }
+}
+@keyframes vt-reduced-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* ---------- header ---------- */
 .site-header {
   position: sticky;

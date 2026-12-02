@@ -4,18 +4,19 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import { formatDate, sortByDate } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
+const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 const posts = sortByDate(await getCollection('posts', ({ data }) => !data.draft));
 ---
 
 <BaseLayout title="博客">
   <div class="container page">
-    <h1 class="page-title">博客 / 日常</h1>
+    <h1 class="page-title" style="view-transition-name: origin-title">博客 / 日常</h1>
     <ul class="list">
       {posts.map((p) => (
         <li>
           <div class="row">
-            <a class="row-title" href={`${base}blog/${p.id}/`}>{p.data.title}</a>
-            <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+            <a class="row-title" href={`${base}blog/${p.id}/`} style={`view-transition-name: post-${vtName(p.id)}`}>{p.data.title}</a>
+            <time datetime={p.data.date.toISOString()} style={`view-transition-name: post-${vtName(p.id)}-date`}>{formatDate(p.data.date)}</time>
           </div>
           {p.data.description && <p class="desc">{p.data.description}</p>}
           {p.data.tags.length > 0 && (

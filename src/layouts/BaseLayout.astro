@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import { SITE } from '../consts';
@@ -30,6 +31,7 @@ const base = import.meta.env.BASE_URL;
     <link rel="preload" as="font" type="font/woff2" href={serifUrl} crossorigin="anonymous" />
     <link rel="preload" as="font" type="font/woff2" href={serifItalicUrl} crossorigin="anonymous" />
     <title>{pageTitle}</title>
+    <ClientRouter />
     <script is:inline>
       try {
         var mode = localStorage.getItem('colorMode');
