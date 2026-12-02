@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="占位示例图 02">
+  <defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e9e3d8"/><stop offset="1" stop-color="#c2ae94"/></linearGradient></defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <circle cx="300" cy="260" r="140" fill="#ffffff" opacity=".45"/>
+  <path d="M0 620 Q300 500 600 620 T1200 600 L1200 900 L0 900 Z" fill="#8c7a63" opacity=".6"/>
+  <text x="60" y="820" font-family="sans-serif" font-size="34" fill="#ffffff" opacity=".85">示例照片 · 替换为你的原图</text>
+</svg>

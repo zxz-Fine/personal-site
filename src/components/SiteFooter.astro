@@ -1,0 +1,10 @@
+---
+import { SITE } from '../consts';
+const base = import.meta.env.BASE_URL;
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <span>© {year} {SITE.author}</span>
+  <a href={`${base}rss.xml`}>RSS</a>
+</footer>

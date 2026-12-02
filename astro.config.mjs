@@ -1,0 +1,19 @@
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+// 部署平台做成可替换配置：不写死任何托管商。
+// 本地预览：不设环境变量 -> http://localhost:4321 , base = /
+// GitHub Pages 项目站：SITE_URL=https://<owner>.github.io  BASE_PATH=/<repo>
+// GitHub Pages 用户站 / 自定义域名：SITE_URL=https://<域名>  BASE_PATH=/
+// Cloudflare Pages：SITE_URL=https://<project>.pages.dev  BASE_PATH=/
+const SITE_URL = process.env.SITE_URL || 'http://localhost:4321';
+const BASE_PATH = process.env.BASE_PATH || '/';
+
+export default defineConfig({
+  site: SITE_URL,
+  base: BASE_PATH,
+  output: 'static',
+  // 仅保留静态站基础能力。以下为后续扩展点，默认不启用（需要时再接入）：
+  //   @astrojs/mdx / Pagefind 搜索 / R2 图床 / Quartz 双链笔记 / 自定义域名 CNAME
+  integrations: [sitemap()],
+});

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="占位示例图 03">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe4ea"/><stop offset="1" stop-color="#93a5b8"/></linearGradient></defs>
+  <rect width="1200" height="900" fill="url(#g)"/>
+  <rect x="120" y="380" width="180" height="320" fill="#ffffff" opacity=".35"/>
+  <rect x="360" y="300" width="140" height="400" fill="#ffffff" opacity=".3"/>
+  <rect x="560" y="430" width="220" height="270" fill="#ffffff" opacity=".35"/>
+  <rect x="840" y="340" width="160" height="360" fill="#ffffff" opacity=".3"/>
+  <text x="60" y="820" font-family="sans-serif" font-size="34" fill="#ffffff" opacity=".85">示例照片 · 替换为你的原图</text>
+</svg>

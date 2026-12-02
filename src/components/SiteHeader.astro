@@ -1,0 +1,16 @@
+---
+import { SITE } from '../consts';
+const base = import.meta.env.BASE_URL;
+const here = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <a class="brand" href={base}>{SITE.title}<span class="brand-sub">{SITE.subtitle}</span></a>
+  <nav aria-label="主导航">
+    {SITE.nav.map((item) => {
+      const href = `${base}${item.href}`;
+      const active = item.href === '' ? here === base : here.startsWith(href);
+      return <a href={href} class:list={{ active }}>{item.label}</a>;
+    })}
+  </nav>
+</header>

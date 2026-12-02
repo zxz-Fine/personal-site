@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.env
+*.log
+.DS_Store
+Thumbs.db
+src/images/raw/*
+!src/images/raw/.gitkeep
