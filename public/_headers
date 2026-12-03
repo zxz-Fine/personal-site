@@ -3,6 +3,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
 
+# GitHub Pages 项目站（BASE_PATH=/<repo>）下资源路径带子路径前缀
+/personal-site/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+/personal-site/pagefind/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # Astro 产物带内容哈希，可长期缓存
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable

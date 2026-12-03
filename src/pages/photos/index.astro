@@ -280,7 +280,7 @@ for (const p of photos) {
   )}
 
   <script>
-    let timelineBound = false;
+    let timelineCleanup: (() => void) | null = null;
 
     document.addEventListener('click', (event) => {
       const link = event.target instanceof Element ? event.target.closest('.timeline-point') : null;
@@ -299,6 +299,8 @@ for (const p of photos) {
       const dialog = document.getElementById('photo-lightbox') as HTMLDialogElement | null;
       const scope = document.querySelector<HTMLElement>('.page');
       const timeline = document.querySelector<HTMLElement>('.photo-timeline');
+      timelineCleanup?.();
+      timelineCleanup = null;
       if (timeline) {
         const points = [...timeline.querySelectorAll<HTMLAnchorElement>('.timeline-point')];
         const groups = [...document.querySelectorAll<HTMLElement>('.date-group')];
@@ -324,11 +326,12 @@ for (const p of photos) {
         };
         const onScroll = () => syncTimeline();
         syncTimeline();
-        if (!timelineBound) {
-          window.addEventListener('scroll', onScroll, { passive: true });
-          window.addEventListener('resize', onScroll, { passive: true });
-          timelineBound = true;
-        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        timelineCleanup = () => {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+        };
       }
       if (dialog && scope) {
         const big = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;

@@ -235,7 +235,19 @@ async function main() {
   let processed = 0;
   let skipped = 0;
   let removed = 0;
+  let failed = 0;
   const created = [];
+
+  const guard = async (label, fn) => {
+    try {
+      await fn();
+      return true;
+    } catch (err) {
+      console.error(`跳过 ${label}: ${err.message}`);
+      failed += 1;
+      return false;
+    }
+  };
 
   for (const { dir, mode } of sources) {
     for (const file of await listFiles(dir)) {
@@ -253,8 +265,12 @@ async function main() {
           try {
             await access(target);
             if (await sha1(file) === await sha1(target)) {
-              await unlink(file);
-              removed += 1;
+              if (process.env.IMAGES_PRUNE_DUPLICATES === '1') {
+                await unlink(file);
+                removed += 1;
+              } else {
+                console.log(`重复副本（设置 IMAGES_PRUNE_DUPLICATES=1 可清理）：${path.relative(ROOT, file)}`);
+              }
             }
           } catch {}
         }
@@ -268,10 +284,14 @@ async function main() {
       let current = file;
 
       if (mode === 'compress') {
-        await sharp(file).rotate().webp({ quality: QUALITY }).toFile(path.join(PUBLIC, `${base}.webp`));
+        const ok = await guard(path.relative(ROOT, file), async () => {
+          await sharp(file).rotate().webp({ quality: QUALITY }).toFile(path.join(PUBLIC, `${base}.webp`));
+        });
+        if (!ok) continue;
       } else if (mode === 'copy') {
         const target = path.join(PUBLIC, `${base}${ext}`);
-        await copyFile(file, target);
+        const ok = await guard(path.relative(ROOT, file), () => copyFile(file, target));
+        if (!ok) continue;
       } else if (path.basename(file) !== `${base}${ext}`) {
         // public 里的图片统一改成「型号_时间」，避免 md 指向不存在的路径
         const target = path.join(PUBLIC, `${base}${ext}`);
@@ -279,11 +299,22 @@ async function main() {
           await rename(file, target);
           current = target;
         } catch {
-          current = target; // 目标已存在时直接用它生成缩略图
+          try {
+            await access(target);
+            if (await sha1(file) !== await sha1(target)) {
+              console.warn(`跳过 ${path.relative(ROOT, file)}：目标 ${base}${ext} 已存在且内容不同`);
+              skipped += 1;
+              continue;
+            }
+            current = target; // 内容相同，直接用目标文件生成缩略图
+          } catch {
+            current = file; // 目标不存在，按原文件处理
+          }
         }
       }
 
-      await makeThumb(current, path.join(THUMBS, `${base}.webp`));
+      const thumbOk = await guard(path.relative(ROOT, current), () => makeThumb(current, path.join(THUMBS, `${base}.webp`)));
+      if (!thumbOk) continue;
       await writeFile(path.join(CONTENT, `${base}.md`), frontmatter(meta, image, thumb), 'utf8');
       created.push(path.relative(ROOT, path.join(CONTENT, `${base}.md`)));
       processed += 1;
@@ -299,11 +330,13 @@ async function main() {
       await access(target);
       continue;
     } catch {}
-    await sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(target);
-    displays += 1;
+    const ok = await guard(path.relative(ROOT, file), () =>
+      sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(target),
+    );
+    if (ok) displays += 1;
   }
 
-  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，清理重复副本 ${removed} 张，补生成放大图 ${displays} 张。`);
+  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，失败 ${failed} 条，清理重复副本 ${removed} 张，补生成放大图 ${displays} 张。`);
   if (created.length) console.log(`生成的 md：\n  ${created.join('\n  ')}`);
 }
 

@@ -51,6 +51,8 @@ const base = import.meta.env.BASE_URL;
     <script>
       import { prefetch } from 'astro:prefetch';
 
+      const scriptBase = import.meta.env.BASE_URL;
+
       // 站点只有几页，进入页面就把所有站内链接预热，避免后台挂起后点击等待网络
       const warmLinks = () => {
         const seen = new Set<string>();
@@ -83,11 +85,24 @@ const base = import.meta.env.BASE_URL;
         document.body.classList.add('is-navigating');
         navTimer = window.setTimeout(endNavigation, 8000);
       }, true);
+      // 页头是 transition:persist 的，客户端跳转不会重建，需要手动刷新当前项
+      const updateNav = () => {
+        const path = location.pathname;
+        document.querySelectorAll<HTMLAnchorElement>('.header-nav a, .mobile-menu-nav a').forEach((link) => {
+          const href = link.getAttribute('href') ?? '';
+          const active = href === scriptBase ? path === scriptBase : path.startsWith(href);
+          link.classList.toggle('active', active);
+          if (active) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+      };
       document.addEventListener('astro:page-load', () => {
         endNavigation();
         warmLinks();
+        updateNav();
       });
       warmLinks();
+      updateNav();
 
       document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
         button.addEventListener('click', () => {

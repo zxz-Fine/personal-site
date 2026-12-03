@@ -13,19 +13,13 @@ const notes = sortByDate(await getCollection('notes', visible)).slice(0, 3);
 const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
 
 const heroPhoto = photos[0];
-const heroImage = heroPhoto ? (heroPhoto.data.thumb ?? heroPhoto.data.image) : 'photos/01.svg';
+const heroImage = heroPhoto ? (heroPhoto.data.thumb ?? heroPhoto.data.image) : '';
 const heroYear = heroPhoto?.data.date.getFullYear() ?? new Date().getFullYear();
-const contact = photos.length
-  ? photos.map((p, i) => ({
-      src: `${base}${p.data.thumb ?? p.data.image}`,
-      alt: p.data.alt,
-      no: String(i + 1).padStart(2, '0'),
-    }))
-  : [1, 2, 3].map((n) => ({
-      src: `${base}photos/0${n}.svg`,
-      alt: '示例照片',
-      no: `0${n}`,
-    }));
+const contact = photos.map((p, i) => ({
+  src: `${base}${p.data.thumb ?? p.data.image}`,
+  alt: p.data.alt,
+  no: String(i + 1).padStart(2, '0'),
+}));
 ---
 
 <BaseLayout>
@@ -40,21 +34,23 @@ const contact = photos.length
         <a class="hero-link" href={`${base}photos/`}>看照片</a>
       </div>
 
-      <figure class="hero-print">
-        <img src={`${base}${heroImage}`} alt={heroPhoto?.data.alt ?? '示例照片'} />
-        <figcaption class="print-caption">
-          <span class="frame-no">No. {contact[0]?.no ?? '01'}</span>
-          <span>接触印相 · {heroYear}</span>
-        </figcaption>
-        <div class="contact-sheet" aria-label="最近照片的接触印相">
-          {contact.map((item) => (
-            <figure class="contact-frame">
-              <img src={item.src} alt={item.alt} loading="lazy" />
-              <span class="no" aria-hidden="true">{item.no}</span>
-            </figure>
-          ))}
-        </div>
-      </figure>
+      {heroPhoto && (
+        <figure class="hero-print">
+          <img src={`${base}${heroImage}`} alt={heroPhoto.data.alt} />
+          <figcaption class="print-caption">
+            <span class="frame-no">No. {contact[0]?.no ?? '01'}</span>
+            <span>接触印相 · {heroYear}</span>
+          </figcaption>
+          <div class="contact-sheet" aria-label="最近照片的接触印相">
+            {contact.map((item) => (
+              <figure class="contact-frame">
+                <img src={item.src} alt={item.alt} loading="lazy" />
+                <span class="no" aria-hidden="true">{item.no}</span>
+              </figure>
+            ))}
+          </div>
+        </figure>
+      )}
     </section>
 
     <section class="section">

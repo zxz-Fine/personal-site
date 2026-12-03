@@ -87,6 +87,14 @@ const { base } = Astro.props;
     }
   };
 
+  // Pagefind 的 URL 是根路径；子路径部署时要补 base
+  const withBase = (url) => {
+    const raw = String(url ?? '');
+    if (!raw.startsWith('/')) return raw;
+    if (base !== '/' && raw.startsWith(base)) return raw;
+    return `${base}${raw.replace(/^\/+/, '')}`;
+  };
+
   const render = (items, results, query) => {
     results.textContent = '';
     if (!items.length) {
@@ -96,7 +104,7 @@ const { base } = Astro.props;
     items.forEach((item, i) => {
       const link = document.createElement('a');
       link.className = 'search-result';
-      link.href = item.url;
+      link.href = withBase(item.url);
       const tag = categoryOf(item.url);
       if (tag) {
         const badge = document.createElement('span');

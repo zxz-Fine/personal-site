@@ -44,7 +44,7 @@ jobs:
       - run: npm ci
       - name: Build
         env:
-          SITE_URL: ${{ steps.site.outputs.url }}
+          SITE_URL: ${{ vars.SITE_URL || secrets.SITE_URL || steps.site.outputs.url }}
           BASE_PATH: ${{ steps.site.outputs.base }}
         run: npm run build
       - uses: actions/upload-pages-artifact@v3
