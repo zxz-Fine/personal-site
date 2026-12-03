@@ -69,6 +69,50 @@ const base = import.meta.env.BASE_URL;
       tick();
       setInterval(tick, 30000);
 
+      // 公网出口 IP：静态站无法从服务端读取，只能请求公共回显服务（经代理时显示代理出口 IP）
+      const ipEl = document.getElementById('client-ip');
+      const ipEndpoints = [
+        'https://myip.ipip.net/json',
+        'https://ipapi.co/json/',
+        'https://api.ipify.org?format=json',
+      ];
+      const fetchFrom = async (url) => {
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 4000);
+        try {
+          const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+          if (!response.ok) return '';
+          const text = (await response.text()).trim();
+          try {
+            const data = JSON.parse(text);
+            return String(data.ip || (typeof data.data === 'string' ? data.data : data.data?.ip) || '');
+          } catch {
+            return text.match(/(?:\d{1,3}\.){3}\d{1,3}/)?.[0] ?? '';
+          }
+        } catch {
+          return '';
+        } finally {
+          window.clearTimeout(timeout);
+        }
+      };
+      const refreshIp = async () => {
+        if (!ipEl) return;
+        for (const url of ipEndpoints) {
+          const ip = await fetchFrom(url);
+          if (ip) {
+            ipEl.textContent = ip;
+            ipEl.title = `公网出口 IP · ${url.split('/')[2]}`;
+            return;
+          }
+        }
+        ipEl.textContent = 'IP 未知';
+      };
+      refreshIp();
+      setInterval(refreshIp, 60000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshIp();
+      });
+
       const menuButton = document.querySelector<HTMLButtonElement>('.mobile-menu-btn');
       const menu = document.querySelector<HTMLElement>('.mobile-menu-overlay');
       menuButton?.addEventListener('click', () => {
