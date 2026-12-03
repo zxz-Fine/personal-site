@@ -62,3 +62,14 @@ curl -I https://<项目名>.pages.dev/_astro/xxx.css
 - Cloudflare Pages 免费版：无限带宽/请求、500 次构建/月、单文件 ≤25MiB。本项目是纯静态站、不用 Functions，成本为 $0。
 - 国内访问 Cloudflare Pages 不一定比 GitHub Pages 快或稳定；若访问速度不理想，可保留 GitHub Pages 作为备用。
 - 部署后新版本会立即生效；但已打开的标签页因为 ClientRouter 会预取并缓存页面，可能需要刷新一次才能看到最新内容。
+
+## 常见失败：误用 Workers 流程
+
+如果构建日志出现：
+
+```
+Caught error rendering /photos: Error: Failed to prerender http://localhost:4321/photos/:
+Module not found: file:///bundle/chunks/sharp
+```
+
+说明创建的是 **Workers** 项目：`wrangler` 会自动启用 `@astrojs/cloudflare` 适配器，以服务端输出模式预渲染页面，试图把原生模块 `sharp` 打进 Workers bundle，而 Workers 不支持它。本站是纯静态站，不需要也不是按服务端输出设计的。解决方式只有一个：删除/忽略该 Workers 项目，重新创建 **Pages** 项目并按上面的构建设置部署。
