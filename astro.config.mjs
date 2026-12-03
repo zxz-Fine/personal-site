@@ -19,6 +19,12 @@ export default defineConfig({
   // 站内导航：链接进入视口就预取目标页，点击近乎瞬时。
   // ClientRouter 默认 prefetchAll:true 用 hover 策略，但本站 TTFB 高，hover 来不及完成。
   prefetch: { defaultStrategy: 'viewport' },
+  // 代码块跟随站点明暗模式，避免默认深色主题与纸张配色冲突
+  markdown: {
+    shikiConfig: {
+      themes: { light: 'github-light', dark: 'github-dark' },
+    },
+  },
   // 仅保留静态站基础能力。以下为后续扩展点，默认不启用（需要时再接入）：
   //   @astrojs/mdx / Pagefind 搜索 / R2 图床 / Quartz 双链笔记 / 自定义域名 CNAME
   integrations: [sitemap()],

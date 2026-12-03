@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ClientRouter } from 'astro:transitions';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
+import SiteSearch from '../components/SiteSearch.astro';
 import { SITE } from '../consts';
 import geistUrl from '../fonts/geist-latin.woff2?url';
 import serifUrl from '../fonts/instrument-serif.woff2?url';
@@ -43,8 +44,9 @@ const base = import.meta.env.BASE_URL;
   </head>
   <body>
     <SiteHeader />
-    <main><slot /></main>
+    <main data-pagefind-body><slot /></main>
     <SiteFooter />
+    <SiteSearch base={base} />
 
     <script>
       document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
@@ -79,6 +81,40 @@ const base = import.meta.env.BASE_URL;
           menuButton?.setAttribute('aria-expanded', 'false');
         });
       });
+
+      const addCopyButtons = () => {
+        document.querySelectorAll<HTMLPreElement>('pre.astro-code').forEach((pre) => {
+          if (pre.parentElement?.classList.contains('code-wrap')) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'code-wrap';
+          pre.parentNode?.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'copy-code';
+          button.setAttribute('aria-label', '复制代码');
+          button.textContent = '复制';
+          button.addEventListener('click', async () => {
+            const text = pre.querySelector('code')?.textContent ?? '';
+            try {
+              await navigator.clipboard.writeText(text);
+            } catch {
+              const input = document.createElement('textarea');
+              input.value = text;
+              document.body.appendChild(input);
+              input.select();
+              document.execCommand('copy');
+              input.remove();
+            }
+            button.textContent = '已复制';
+            window.setTimeout(() => { button.textContent = '复制'; }, 1600);
+          });
+          wrap.appendChild(button);
+        });
+      };
+      addCopyButtons();
+      document.addEventListener('astro:page-load', addCopyButtons);
     </script>
   </body>
 </html>

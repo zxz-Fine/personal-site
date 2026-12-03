@@ -1,0 +1,256 @@
+---
+interface Props {
+  base: string;
+}
+const { base } = Astro.props;
+---
+
+<div class="search-overlay" id="site-search" data-pagefind-ignore hidden>
+  <div class="search-backdrop" data-search-close></div>
+  <div class="search-panel" role="dialog" aria-modal="true" aria-label="站内搜索">
+    <div class="search-field">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.5"></circle>
+        <path d="m16 16 5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"></path>
+      </svg>
+      <input
+        class="search-input"
+        type="search"
+        placeholder="搜索文章与笔记"
+        autocomplete="off"
+        aria-label="搜索关键词"
+      />
+      <button class="search-cancel" type="button" data-search-close>取消</button>
+    </div>
+    <div class="search-results" aria-live="polite"></div>
+    <p class="search-hint">Ctrl / ⌘ + K 打开搜索，Esc 关闭</p>
+  </div>
+</div>
+
+<script define:vars={{ base }}>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ease = 'cubic-bezier(.32,.72,0,1)';
+  let pagefind = null;
+  let timer = null;
+  let busy = false;
+
+  const els = () => ({
+    overlay: document.getElementById('site-search'),
+    trigger: document.querySelector('.search-trigger'),
+    panel: document.querySelector('.search-panel'),
+    field: document.querySelector('.search-field'),
+    input: document.querySelector('.search-input'),
+    cancel: document.querySelector('.search-cancel'),
+    results: document.querySelector('.search-results'),
+  });
+
+  // 只保留具体内容页，过滤掉首页和博客/笔记/摄影的索引页
+  const isDetail = (url) => {
+    try {
+      const path = new URL(url, location.origin).pathname;
+      const clean = path.replace(base, '').replace(/^\/+|\/+$/g, '');
+      return clean.includes('/');
+    } catch (err) {
+      return false;
+    }
+  };
+
+  const categoryOf = (url) => {
+    if (url.includes('/blog/')) return '博客';
+    if (url.includes('/notes/')) return '笔记';
+    if (url.includes('/photos/')) return '摄影';
+    return '';
+  };
+
+  const appendHighlighted = (parent, text, query) => {
+    const source = String(text ?? '');
+    const needle = String(query ?? '').trim();
+    if (!needle) {
+      parent.textContent = source;
+      return;
+    }
+    const lower = source.toLowerCase();
+    const q = needle.toLowerCase();
+    let cursor = 0;
+    while (cursor < source.length) {
+      const at = lower.indexOf(q, cursor);
+      if (at < 0) {
+        parent.appendChild(document.createTextNode(source.slice(cursor)));
+        break;
+      }
+      parent.appendChild(document.createTextNode(source.slice(cursor, at)));
+      const mark = document.createElement('mark');
+      mark.className = 'search-hl';
+      mark.textContent = source.slice(at, at + q.length);
+      parent.appendChild(mark);
+      cursor = at + q.length;
+    }
+  };
+
+  const render = (items, results, query) => {
+    results.textContent = '';
+    if (!items.length) {
+      results.textContent = '没有找到结果';
+      return;
+    }
+    items.forEach((item, i) => {
+      const link = document.createElement('a');
+      link.className = 'search-result';
+      link.href = item.url;
+      const tag = categoryOf(item.url);
+      if (tag) {
+        const badge = document.createElement('span');
+        badge.className = 'search-result-tag';
+        badge.textContent = `[${tag}]`;
+        link.appendChild(badge);
+      }
+      const title = document.createElement('span');
+      title.className = 'search-result-title';
+      appendHighlighted(title, item.meta?.title || '未命名', query);
+      const excerpt = document.createElement('span');
+      excerpt.className = 'search-result-excerpt';
+      const rawExcerpt = item.excerpt || item.plain_excerpt || item.excerpts?.[0]?.text || '';
+      appendHighlighted(excerpt, String(rawExcerpt).replace(/<[^>]*>/g, ''), query);
+      link.append(title, excerpt);
+      link.addEventListener('click', () => close());
+      results.appendChild(link);
+      if (!reduce) {
+        link.animate(
+          [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 200, delay: i * 30, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+        );
+      }
+    });
+  };
+
+  // Pagefind 中文分词对单字或短词可能没有结果，用构建期 JSON 做包含匹配兜底
+  const fallback = async (query) => {
+    try {
+      const res = await fetch(`${base}search-index.json`);
+      const list = await res.json();
+      return list
+        .filter((item) => `${item.title}${item.text}`.includes(query))
+        .slice(0, 10)
+        .map((item) => {
+          const at = item.text.indexOf(query);
+          const snippet = at >= 0 ? item.text.slice(Math.max(0, at - 30), at + 40) : '';
+          return { url: item.url, meta: { title: item.title }, excerpts: [{ text: snippet }] };
+        });
+    } catch (err) {
+      return [];
+    }
+  };
+
+  const loadPagefind = async () => {
+    if (!pagefind) {
+      pagefind = await import(`${base}pagefind/pagefind.js`);
+      await pagefind.init();
+    }
+    return pagefind;
+  };
+
+  const open = () => {
+    const { overlay, trigger, panel, field, input, cancel, results } = els();
+    if (!overlay || !trigger || busy) return;
+    busy = true;
+    const from = trigger.getBoundingClientRect();
+    panel.getAnimations().forEach((a) => a.cancel());
+    overlay.querySelector('.search-backdrop')?.getAnimations().forEach((a) => a.cancel());
+    overlay.hidden = false;
+    document.body.classList.add('search-open');
+    input.value = '';
+    results.textContent = '';
+    panel.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    input.focus();
+
+    if (!reduce) {
+      const to = field.getBoundingClientRect();
+      if (to.width) {
+        panel.animate(
+          [
+            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, 1)`, opacity: .7 },
+            { transform: 'none', opacity: 1 },
+          ],
+          { duration: 280, easing: ease },
+        );
+      }
+    }
+    void cancel;
+    busy = false;
+  };
+
+  const close = () => {
+    const { overlay, trigger, panel, cancel } = els();
+    if (!overlay || overlay.hidden || busy) return;
+    busy = true;
+    const finish = () => {
+      overlay.hidden = true;
+      document.body.classList.remove('search-open');
+      panel.classList.remove('is-open');
+      trigger?.setAttribute('aria-expanded', 'false');
+      cancel?.classList.remove('is-in');
+      trigger?.focus();
+      busy = false;
+    };
+    const backdrop = overlay.querySelector('.search-backdrop');
+    if (!reduce && trigger) {
+      // 不做整体缩放：文字会被压扁，且最后一帧容易被直接隐藏截断
+      panel.animate(
+        [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }],
+        { duration: 180, easing: ease, fill: 'forwards' },
+      );
+      backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
+      window.setTimeout(finish, 180);
+    } else {
+      finish();
+    }
+  };
+
+  // 全部用 document 级事件委托：页头持久化、弹层每次导航重建也不会丢监听
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    if (event.target.closest('[data-search-close]')) {
+      close();
+      return;
+    }
+    if (event.target.closest('.search-trigger')) open();
+  });
+
+  document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || !input.classList.contains('search-input')) return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(async () => {
+      const query = input.value.trim();
+      const results = els().results;
+      if (!query) {
+        results.textContent = '';
+        return;
+      }
+      try {
+        const pf = await loadPagefind();
+        const found = await pf.search(query);
+        let items = await Promise.all((found.results || []).slice(0, 10).map((r) => r.data()));
+        if (!items.length) items = await fallback(query);
+        render(items.filter((item) => isDetail(item.url)), results, query);
+      } catch (err) {
+        results.textContent = '搜索暂时不可用';
+      }
+    }, 150);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      const overlay = els().overlay;
+      if (overlay && !overlay.hidden) close();
+      else open();
+    } else if (event.key === 'Escape') {
+      close();
+    } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.classList.contains('search-input')) {
+      event.preventDefault();
+      els().results.querySelector('.search-result')?.click();
+    }
+  });
+</script>

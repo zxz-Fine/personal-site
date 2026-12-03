@@ -347,7 +347,7 @@ export const SITE = {
 目前不支持，只能写标准 Markdown。需要用 JSX 组件时，要在 `astro.config.mjs` 里接入 `@astrojs/mdx` 插件。
 
 **Q：站内搜索有吗？**
-目前没有。配置里预留了接入 Pagefind 的位置，需要时再装。
+有。页头左侧的「搜索」按钮或 `Ctrl / ⌘ + K` 可打开搜索，支持中文关键词，搜索博客和笔记内容。索引由 Pagefind 在构建时生成（`npm run build` 会自动执行 `postbuild`），新增内容后重新构建即可被搜到。
 
 **Q：想绑定自己的域名？**
 设置环境变量 `SITE_URL` 为你的域名，并在 `public/` 目录放一个名为 `CNAME` 的文件（内容就是域名），然后 push 触发部署。

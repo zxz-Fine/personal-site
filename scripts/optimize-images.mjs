@@ -9,7 +9,8 @@
 // 增量判断只看一件事：src/content/photos/<名字>.md 是否存在。存在就跳过，不存在就转换。
 import exifr from 'exifr';
 import sharp from 'sharp';
-import { readdir, mkdir, copyFile, rename, writeFile, readFile, access } from 'node:fs/promises';
+import { readdir, mkdir, copyFile, rename, writeFile, readFile, access, unlink } from 'node:fs/promises';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -31,6 +32,10 @@ async function listFiles(dir) {
   } catch {
     return [];
   }
+}
+
+async function sha1(file) {
+  return crypto.createHash('sha1').update(await readFile(file)).digest('hex');
 }
 
 async function mdExists(base) {
@@ -120,6 +125,16 @@ function formatShutter(v) {
   return n < 1 ? `1/${Math.round(1 / n)}s` : `${Math.round(n * 10) / 10}s`;
 }
 
+// APEX 值：光圈 N = 2^(AV/2)，快门 t = 2^(-SV)
+function fromApexAperture(v) {
+  const n = Number(v);
+  return n ? Math.round(Math.pow(2, n / 2) * 10) / 10 : null;
+}
+function fromApexShutter(v) {
+  const n = Number(v);
+  return n ? formatShutter(Math.pow(2, -n)) : '';
+}
+
 async function readMeta(file) {
   let exif = {};
   try {
@@ -127,11 +142,13 @@ async function readMeta(file) {
       tiff: true,
       exif: true,
       gps: true,
+      makernote: true,
       translateValues: true,
       pick: [
         'DateTimeOriginal', 'CreateDate', 'Make', 'Model', 'LensModel',
-        'FNumber', 'ExposureTime', 'ISO', 'FocalLength', 'ImageDescription',
-        'latitude', 'longitude',
+        'FNumber', 'ApertureValue', 'ExposureTime', 'ShutterSpeedValue',
+        'ISO', 'ISOSpeedRatings', 'PhotographicSensitivity', 'RecommendedExposureIndex',
+        'FocalLength', 'ImageDescription', 'latitude', 'longitude',
       ],
     }) || {};
   } catch {
@@ -149,9 +166,9 @@ async function readMeta(file) {
     titleModel: model || '照片',
     camera: [make, model].filter(Boolean).join(' ').trim(),
     lens: String(exif.LensModel || xmp.lens || '').trim(),
-    aperture: Number(exif.FNumber) || xmp.aperture,
-    shutter: formatShutter(exif.ExposureTime),
-    iso: String(exif.ISO || ''),
+    aperture: Number(exif.FNumber) || xmp.aperture || fromApexAperture(exif.ApertureValue),
+    shutter: formatShutter(exif.ExposureTime) || fromApexShutter(exif.ShutterSpeedValue),
+    iso: String(exif.ISO || exif.ISOSpeedRatings || exif.PhotographicSensitivity || exif.RecommendedExposureIndex || ''),
     focal: Number(exif.FocalLength) || xmp.focal,
     location: Number.isFinite(exif.latitude) && Number.isFinite(exif.longitude)
       ? `${exif.latitude.toFixed(4)}, ${exif.longitude.toFixed(4)}`
@@ -217,6 +234,7 @@ async function main() {
 
   let processed = 0;
   let skipped = 0;
+  let removed = 0;
   const created = [];
 
   for (const { dir, mode } of sources) {
@@ -228,6 +246,18 @@ async function main() {
       const meta = await readMeta(file);
       const base = `${safeName(meta.nameModel)}_${meta.dates.compact}`;
       if (await mdExists(base)) {
+        const ext = path.extname(file).toLowerCase();
+        const target = path.join(PUBLIC, `${base}${ext}`);
+        // 已按规则重命名过：若旧命名文件与目标文件内容一致，删掉重复副本
+        if (mode === 'inplace' && path.resolve(file) !== path.resolve(target)) {
+          try {
+            await access(target);
+            if (await sha1(file) === await sha1(target)) {
+              await unlink(file);
+              removed += 1;
+            }
+          } catch {}
+        }
         skipped += 1;
         continue;
       }
@@ -273,7 +303,7 @@ async function main() {
     displays += 1;
   }
 
-  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，补生成放大图 ${displays} 张。`);
+  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，清理重复副本 ${removed} 张，补生成放大图 ${displays} 张。`);
   if (created.length) console.log(`生成的 md：\n  ${created.join('\n  ')}`);
 }
 
