@@ -9,8 +9,9 @@ GitHub Pages 的 workflow 可以保留，两边互不冲突。
 
 ## 第 1 步：创建 Pages 项目
 
-1. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git**。
-2. 选择 GitHub 仓库 `zxz-Fine/personal-site`，点 **Begin setup**。
+1. 登录 Cloudflare Dashboard → **Workers & Pages** → **Create**。注意界面会同时提供 **Workers** 和 **Pages**，必须选 **Pages**。
+   - 判别方法：如果配置页出现「部署命令 `npx wrangler deploy`」「API 令牌」「预览命令 `npx wrangler preview`」，说明你选的是 **Workers**，这个流程不适合本静态站，请返回重选 Pages。
+2. 选择 **Connect to Git**，选中 GitHub 仓库 `zxz-Fine/personal-site`，点 **Begin setup**。
 3. 构建设置：
 
 | 项目 | 值 |
@@ -30,6 +31,7 @@ GitHub Pages 的 workflow 可以保留，两边互不冲突。
 | --- | --- | --- |
 | `SITE_URL` | `https://<项目名>.pages.dev` | 绑定自定义域名后改成该域名 |
 | `BASE_PATH` | `/` | 根路径部署；子路径才写 `/xxx/` |
+| `NODE_VERSION` | `22.22.0` | Astro 7 要求 Node ≥ 22.22；不设置会用平台默认版本，可能直接构建失败 |
 
 `<项目名>` 是你在 Cloudflare 创建项目时填的名字，部署后地址是 `https://<项目名>.pages.dev`。若用自定义域名，`SITE_URL` 设为 `https://你的域名`，然后重新部署一次，让 sitemap 与站内链接更新。
 
