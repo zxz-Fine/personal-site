@@ -1,10 +1,10 @@
 import rss from '@astrojs/rss';
 import { getCollection } from 'astro:content';
 import { SITE } from '../consts';
-import { sortByDate } from '../utils/format';
+import { isVisible, sortByDate } from '../utils/format';
 
 export async function GET(context) {
-  const posts = sortByDate(await getCollection('posts', ({ data }) => !data.draft));
+  const posts = sortByDate(await getCollection('posts', isVisible));
 
   // 项目站部署在 /<repo>/ 子路径时，context.site 只含 origin、不含 base。
   // channel link 与 item link 都显式拼成绝对 URL，避免订阅地址落到站点根。

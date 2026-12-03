@@ -123,6 +123,8 @@ const base = import.meta.env.BASE_URL;
       };
       tick();
       setInterval(tick, 30000);
+      const footerYear = document.getElementById('footer-year');
+      if (footerYear) footerYear.textContent = String(new Date().getFullYear());
 
       // 公网出口 IP：静态站无法从服务端读取，只能请求公共回显服务（经代理时显示代理出口 IP）
       const ipEl = document.getElementById('client-ip');
@@ -162,10 +164,11 @@ const base = import.meta.env.BASE_URL;
         }
         ipEl.textContent = 'IP 未知';
       };
-      refreshIp();
-      setInterval(refreshIp, 60000);
+      // 只在页头可见时请求（移动端隐藏该区域），且不做定时轮询
+      const ipVisible = () => window.matchMedia('(min-width: 901px)').matches;
+      if (ipVisible()) refreshIp();
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) refreshIp();
+        if (!document.hidden && ipVisible()) refreshIp();
       });
 
       const menuButton = document.querySelector<HTMLButtonElement>('.mobile-menu-btn');
@@ -196,17 +199,19 @@ const base = import.meta.env.BASE_URL;
           button.textContent = '复制';
           button.addEventListener('click', async () => {
             const text = pre.querySelector('code')?.textContent ?? '';
+            let ok = false;
             try {
               await navigator.clipboard.writeText(text);
+              ok = true;
             } catch {
               const input = document.createElement('textarea');
               input.value = text;
               document.body.appendChild(input);
               input.select();
-              document.execCommand('copy');
+              ok = document.execCommand('copy');
               input.remove();
             }
-            button.textContent = '已复制';
+            button.textContent = ok ? '已复制' : '复制失败';
             window.setTimeout(() => { button.textContent = '复制'; }, 1600);
           });
           wrap.appendChild(button);

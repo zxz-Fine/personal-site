@@ -13,7 +13,7 @@ const year = new Date().getFullYear();
       <div class="footer-signature">{SITE.title}</div>
     </div>
     <div class="footer-bottom">
-      <span>&copy; {year} {SITE.author}</span>
+      <span>&copy; <span id="footer-year">{year}</span> {SITE.author}</span>
       <a href={`${base}rss.xml`}>RSS</a>
     </div>
     <div class="footer-lines" aria-hidden="true">

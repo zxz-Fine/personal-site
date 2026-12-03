@@ -1,17 +1,16 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate } from '../../utils/format';
+import { formatDate, isVisible, vtName } from '../../utils/format';
 
 export async function getStaticPaths() {
-  const notes = await getCollection('notes', ({ data }) => !data.draft);
+  const notes = await getCollection('notes', isVisible);
   return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
 }
 
 const { note } = Astro.props;
 const { Content, headings } = await render(note);
 const base = import.meta.env.BASE_URL;
-const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 ---
 
 <BaseLayout title={note.data.title} description={note.data.description}>

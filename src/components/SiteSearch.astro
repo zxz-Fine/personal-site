@@ -32,6 +32,8 @@ const { base } = Astro.props;
   const ease = 'cubic-bezier(.32,.72,0,1)';
   let pagefind = null;
   let timer = null;
+  let closeTimer = 0;
+  let indexPromise = null;
   let busy = false;
 
   const els = () => ({
@@ -134,8 +136,8 @@ const { base } = Astro.props;
   // Pagefind 中文分词对单字或短词可能没有结果，用构建期 JSON 做包含匹配兜底
   const fallback = async (query) => {
     try {
-      const res = await fetch(`${base}search-index.json`);
-      const list = await res.json();
+      if (!indexPromise) indexPromise = fetch(`${base}search-index.json`).then((r) => r.json());
+      const list = await indexPromise;
       return list
         .filter((item) => `${item.title}${item.text}`.includes(query))
         .slice(0, 10)
@@ -159,7 +161,9 @@ const { base } = Astro.props;
 
   const open = () => {
     const { overlay, trigger, panel, field, input, cancel, results } = els();
-    if (!overlay || !trigger || busy) return;
+    window.clearTimeout(closeTimer);
+    busy = false;
+    if (!overlay || !trigger) return;
     busy = true;
     const from = trigger.getBoundingClientRect();
     panel.getAnimations().forEach((a) => a.cancel());
@@ -209,7 +213,7 @@ const { base } = Astro.props;
         { duration: 180, easing: ease, fill: 'forwards' },
       );
       backdrop?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards' });
-      window.setTimeout(finish, 180);
+      closeTimer = window.setTimeout(finish, 180);
     } else {
       finish();
     }
@@ -254,6 +258,21 @@ const { base } = Astro.props;
       const overlay = els().overlay;
       if (overlay && !overlay.hidden) close();
       else open();
+    } else if (event.key === 'Tab' && !els().overlay.hidden) {
+      const panel = els().panel;
+      const focusables = panel
+        ? [...panel.querySelectorAll('a[href], button, input, [tabindex]:not([tabindex="-1"])')].filter((node) => !node.hasAttribute('disabled'))
+        : [];
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     } else if (event.key === 'Escape') {
       close();
     } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.classList.contains('search-input')) {

@@ -3,10 +3,10 @@ import { getCollection } from 'astro:content';
 import path from 'node:path';
 import sharp from 'sharp';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, sortByDate } from '../../utils/format';
+import { formatDate, isVisible, sortByDate } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
-const photos = sortByDate(await getCollection('photos', ({ data }) => !data.draft));
+const photos = sortByDate(await getCollection('photos', isVisible));
 // 日期已由分组标题给出，网格里的卡片标题不再重复一遍；完整标题与规格在灯箱里
 const shortTitle = (p: (typeof photos)[number]) =>
   p.data.title.replace(/\s*·\s*\d{4}-\d{2}-\d{2}\s*$/, '');
@@ -141,7 +141,7 @@ for (const p of photos) {
 
 <BaseLayout title="摄影">
   <div class="container container--wide page">
-    <h1 class="page-title">摄影</h1>
+    <h1 class="page-title" style="view-transition-name: origin-title">摄影</h1>
 
     {photos.length > 0 && (
       <section class="clothesline-section" aria-label="照片晾衣绳索引">

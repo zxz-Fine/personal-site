@@ -2,15 +2,13 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../consts';
-import { formatDate, sortByDate } from '../utils/format';
+import { formatDate, isVisible, sortByDate, vtName } from '../utils/format';
 
 const base = import.meta.env.BASE_URL;
-const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
-const visible = ({ data }: { data: { draft: boolean } }) => !data.draft;
 
-const posts = sortByDate(await getCollection('posts', visible)).slice(0, 3);
-const notes = sortByDate(await getCollection('notes', visible)).slice(0, 3);
-const photos = sortByDate(await getCollection('photos', visible)).slice(0, 3);
+const posts = sortByDate(await getCollection('posts', isVisible)).slice(0, 3);
+const notes = sortByDate(await getCollection('notes', isVisible)).slice(0, 3);
+const photos = sortByDate(await getCollection('photos', isVisible)).slice(0, 3);
 
 const heroPhoto = photos[0];
 const heroImage = heroPhoto ? (heroPhoto.data.thumb ?? heroPhoto.data.image) : '';

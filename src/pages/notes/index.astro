@@ -1,11 +1,10 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, sortByDate } from '../../utils/format';
+import { formatDate, isVisible, sortByDate, vtName } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
-const vtName = (id: string) => String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
-const notes = sortByDate(await getCollection('notes', ({ data }) => !data.draft));
+const notes = sortByDate(await getCollection('notes', isVisible));
 ---
 
 <BaseLayout title="笔记">

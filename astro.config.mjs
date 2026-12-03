@@ -26,6 +26,6 @@ export default defineConfig({
     },
   },
   // 仅保留静态站基础能力。以下为后续扩展点，默认不启用（需要时再接入）：
-  //   @astrojs/mdx / Pagefind 搜索 / R2 图床 / Quartz 双链笔记 / 自定义域名 CNAME
+  //   @astrojs/mdx / R2 图床 / Quartz 双链笔记 / 自定义域名 CNAME
   integrations: [sitemap()],
 });

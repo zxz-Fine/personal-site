@@ -200,7 +200,7 @@ npm run images:optimize
 
 - `public/photos/<MODEL>_<YYYYMMDD_HHMMSS>.<ext>` —— 正图
 - `public/photos/thumbs/<MODEL>_<YYYYMMDD_HHMMSS>.webp` —— 缩略图（宽 640）
-- `public/photos/display/<MODEL>_<YYYYMMDD_HHMMSS>.webp` —— 放大查看用的中等尺寸图（宽 1600，页面预取）
+- `public/photos/display/<MODEL>_<YYYYMMDD_HHMMSS>.webp` —— 放大查看用的中等尺寸图（宽 1600，点击放大时按需加载）
 - `src/content/photos/<MODEL>_<YYYYMMDD_HHMMSS>.md` —— 自动生成的条目
 
 生成规则：
@@ -211,6 +211,7 @@ npm run images:optimize
 - 不会重复处理同一张图：脚本按 `src/content/photos/<名字>.md` 是否存在判断，md 不存在才会转换；已被任何 md 引用的图片（比如手写的条目）也不会被重命名。
 - `public/photos/` 里还没有 md 的图片也会被扫描：自动按规则重命名并补齐 md。
 - 想改压缩质量或缩略图宽度，设置 `IMAGES_QUALITY`、`IMAGES_THUMB_WIDTH` 环境变量后再运行。
+- 清理旧命名的重复副本与孤立缩略图/放大图：显式加 `IMAGES_PRUNE_DUPLICATES=1`、`IMAGES_PRUNE_ORPHANS=1`，默认只提示不删除。
 
 **字段说明**：
 
@@ -284,7 +285,7 @@ import { getCollection } from 'astro:content';
 const media = sortByDate(await getCollection('media', ({ data }) => !data.draft));
 ---
 
-<BaseLayout title="书影音" wide>
+<BaseLayout title="书影音">
   <div class="section-head"><h1>书影音</h1></div>
   <!-- 下面照抄 notes/index.astro 的列表渲染，变量名改成 media -->
 </BaseLayout>

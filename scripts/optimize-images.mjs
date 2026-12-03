@@ -6,7 +6,7 @@
 //   src/content/photos/    已整理好的图片，原样复制到 public/photos
 //   public/photos/         已在站点里的图片，按需重命名并补 md
 //
-// 增量判断只看一件事：src/content/photos/<名字>.md 是否存在。存在就跳过，不存在就转换。
+// 增量判断：src/content/photos/<名字>.md 是否存在，或图片已被某个 md 的 image 引用；两者任一命中就跳过。
 import exifr from 'exifr';
 import sharp from 'sharp';
 import { readdir, mkdir, copyFile, rename, writeFile, readFile, access, unlink } from 'node:fs/promises';
@@ -53,8 +53,10 @@ async function referencedImages() {
   for (const file of await listMdFiles()) {
     try {
       const text = await readFile(file, 'utf8');
-      const match = text.match(/^image:\s*"?([^"\n]+)"?\s*$/m);
-      if (match) refs.add(match[1].trim().replace(/^\//, ''));
+      for (const key of ['image', 'thumb']) {
+        const match = text.match(new RegExp(`^${key}:\\s*"?([^"\\n]+)"?\\s*$`, 'm'));
+        if (match) refs.add(match[1].trim().replace(/^\//, ''));
+      }
     } catch {}
   }
   return refs;
@@ -336,7 +338,21 @@ async function main() {
     if (ok) displays += 1;
   }
 
-  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，失败 ${failed} 条，清理重复副本 ${removed} 张，补生成放大图 ${displays} 张。`);
+  if (process.env.IMAGES_PRUNE_ORPHANS === '1') {
+    const keep = await referencedImages();
+    for (const sub of ['display', 'thumbs']) {
+      const dir = path.join(PUBLIC, sub);
+      for (const name of await readdir(dir).catch(() => [])) {
+        const rel = `photos/${sub}/${name}`;
+        if (!keep.has(rel)) {
+          await unlink(path.join(dir, name));
+          removed += 1;
+        }
+      }
+    }
+  }
+
+  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，失败 ${failed} 条，清理 ${removed} 张，补生成放大图 ${displays} 张。`);
   if (created.length) console.log(`生成的 md：\n  ${created.join('\n  ')}`);
 }
 
