@@ -49,6 +49,46 @@ const base = import.meta.env.BASE_URL;
     <SiteSearch base={base} />
 
     <script>
+      import { prefetch } from 'astro:prefetch';
+
+      // 站点只有几页，进入页面就把所有站内链接预热，避免后台挂起后点击等待网络
+      const warmLinks = () => {
+        const seen = new Set<string>();
+        document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach((link) => {
+          const raw = link.getAttribute('href') ?? '';
+          if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:')) return;
+          const url = new URL(raw, location.href);
+          if (url.origin !== location.origin || url.protocol === 'javascript:') return;
+          const key = url.pathname + url.search;
+          if (seen.has(key)) return;
+          seen.add(key);
+          void prefetch(raw);
+        });
+      };
+
+      let navTimer = 0;
+      const endNavigation = () => {
+        window.clearTimeout(navTimer);
+        document.body.classList.remove('is-navigating');
+      };
+      document.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+        if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+        if (link.closest('.photo-timeline, .search-overlay')) return;
+        const raw = link.getAttribute('href') ?? '';
+        if (!raw || raw.startsWith('#') || raw.startsWith('mailto:') || raw.startsWith('tel:')) return;
+        const url = new URL(raw, location.href);
+        if (url.origin !== location.origin) return;
+        document.body.classList.add('is-navigating');
+        navTimer = window.setTimeout(endNavigation, 8000);
+      }, true);
+      document.addEventListener('astro:page-load', () => {
+        endNavigation();
+        warmLinks();
+      });
+      warmLinks();
+
       document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
         button.addEventListener('click', () => {
           const mode = button.dataset.theme;
