@@ -196,6 +196,8 @@ draft: false
 npm run images:optimize
 ```
 
+也可以直接双击项目根目录的 `images-optimize.bat`，效果和上面这条命令一样（窗口会停在结果上，方便看日志）。
+
 **第 3 步：检查生成结果**
 
 - `public/photos/<MODEL>_<YYYYMMDD_HHMMSS>.<ext>` —— 正图
@@ -206,8 +208,9 @@ npm run images:optimize
 生成规则：
 
 - 文件名取 EXIF/XMP 里的型号 + 拍摄时间，例如 `NIKON_Z_30_20261121_170747.jpg`；没有型号时用 `IMG`。
-- md 自动填入 `title` / `image` / `thumb` / `alt` / `date` / `camera` / `lens` / `aperture` / `shutter` / `iso` / `focalLength` / `location`（有 EXIF 才写对应字段）。
-- 已经存在的 md 不会被覆盖，可以放心手写标题和正文后再跑脚本。
+- md 自动填入 `title` / `image` / `thumb` / `sourceHash` / `alt` / `date` / `camera` / `lens` / `aperture` / `shutter` / `iso` / `focalLength` / `location`（有 EXIF 才写对应字段）。
+- md 与照片一一对应：`sourceHash` 记录正图的 sha256。**从 `public/photos/` 删掉照片，再跑脚本会同时删掉对应 md**（表示不想发布这张）。
+- 照片被替换（哈希对不上）时，脚本会用新文件重读拍摄参数并重建缩略图/放大图；手写的标题、正文、地点等不会被覆盖，新文件读不到的字段也保留原值。
 - 不会重复处理同一张图：脚本按 `src/content/photos/<名字>.md` 是否存在判断，md 不存在才会转换；已被任何 md 引用的图片（比如手写的条目）也不会被重命名。
 - `public/photos/` 里还没有 md 的图片也会被扫描：自动按规则重命名并补齐 md。
 - 想改压缩质量或缩略图宽度，设置 `IMAGES_QUALITY`、`IMAGES_THUMB_WIDTH` 环境变量后再运行。

@@ -7,6 +7,8 @@
 //   public/photos/         已在站点里的图片，按需重命名并补 md
 //
 // 增量判断：src/content/photos/<名字>.md 是否存在，或图片已被某个 md 的 image 引用；两者任一命中就跳过。
+// 一一对应：md 记录正图的 sha256。删掉 public/photos 里的照片会同时删掉对应 md；
+// 哈希对不上则按新文件重读拍摄参数、重建缩略图和放大图，手写字段与正文保留。
 import exifr from 'exifr';
 import sharp from 'sharp';
 import { readdir, mkdir, copyFile, rename, writeFile, readFile, access, unlink } from 'node:fs/promises';
@@ -36,6 +38,35 @@ async function listFiles(dir) {
 
 async function sha1(file) {
   return crypto.createHash('sha1').update(await readFile(file)).digest('hex');
+}
+
+async function sha256(file) {
+  return crypto.createHash('sha256').update(await readFile(file)).digest('hex');
+}
+
+// 只解析 frontmatter 顶层的简单 key: value，足够本项目使用
+function frontmatterMap(text) {
+  const map = {};
+  const lines = text.split(/\r?\n/);
+  if (lines[0]?.trim() !== '---') return map;
+  for (let i = 1; i < lines.length && lines[i].trim() !== '---'; i += 1) {
+    const m = lines[i].match(/^([A-Za-z][\w-]*):\s*(.*)$/);
+    if (m) map[m[1]] = m[2].trim().replace(/^['"]|['"]$/g, '');
+  }
+  return map;
+}
+
+// 只改/加 frontmatter 的某个字段，正文和手写的其他字段原样保留
+function setField(text, key, value) {
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const end = lines.findIndex((line, i) => i > 0 && line.trim() === '---');
+  if (end < 0) return text;
+  const re = new RegExp(`^${key}:\\s*`);
+  const idx = lines.findIndex((line, i) => i > 0 && i < end && re.test(line));
+  if (idx >= 0) lines[idx] = `${key}: ${value}`;
+  else lines.splice(end, 0, `${key}: ${value}`);
+  return lines.join(nl);
 }
 
 async function mdExists(base) {
@@ -186,7 +217,7 @@ function q(s) {
   return `"${String(s ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`;
 }
 
-function frontmatter(meta, image, thumb) {
+function frontmatter(meta, image, thumb, hash) {
   const params = [
     meta.lens && `镜头 ${meta.lens}`,
     meta.aperture && `光圈 f/${meta.aperture}`,
@@ -200,6 +231,7 @@ function frontmatter(meta, image, thumb) {
     `title: ${q(`${meta.titleModel} · ${meta.dates.iso}`)}`,
     `image: ${q(image)}`,
     `thumb: ${q(thumb)}`,
+    hash && `sourceHash: ${q(hash)}`,
     `alt: ${q(`${meta.camera || '照片'} 拍摄于 ${meta.dates.iso}`)}`,
     `date: ${meta.dates.iso}`,
     meta.camera && `camera: ${q(meta.camera)}`,
@@ -221,12 +253,100 @@ async function makeThumb(file, out) {
   await sharp(file).rotate().resize({ width: THUMB_WIDTH, withoutEnlargement: true }).webp({ quality: 72 }).toFile(out);
 }
 
+async function makeDisplay(file, out) {
+  await sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(out);
+}
+
+// 照片 ←→ md 一一对应校准：
+//   md 指向的照片被删掉 → 连同 md 一起清理（用户删图 = 不想发布这张）；
+//   照片哈希与 md 里记录的不一致 → 用新文件重读元数据、刷新 md 并重建缩略图/放大图。
+// 手写字段（title/alt/date/location/draft 等）和正文一律保留，只刷新文件决定的拍摄参数。
+async function reconcile() {
+  let removed = 0;
+  let refreshed = 0;
+  let backfilled = 0;
+  const guard = async (label, fn) => {
+    try {
+      await fn();
+      return true;
+    } catch (err) {
+      console.error(`跳过 ${label}: ${err.message}`);
+      return false;
+    }
+  };
+
+  for (const file of await listMdFiles()) {
+    const text = await readFile(file, 'utf8');
+    const fields = frontmatterMap(text);
+    const imageRef = fields.image;
+    if (!imageRef) continue;
+
+    const imagePath = path.join(ROOT, 'public', imageRef.replace(/^\//, ''));
+    const base = path.basename(file, '.md');
+    let exists = true;
+    try {
+      await access(imagePath);
+    } catch {
+      exists = false;
+    }
+
+    if (!exists) {
+      await unlink(file);
+      removed += 1;
+      console.log(`删除失效条目：${path.relative(ROOT, file)}（照片 ${imageRef} 已不存在）`);
+      for (const dir of [THUMBS, DISPLAY]) {
+        await unlink(path.join(dir, `${base}.webp`)).catch(() => {});
+      }
+      continue;
+    }
+
+    const hash = await sha256(imagePath);
+    if (fields.sourceHash === hash) continue;
+
+    if (!fields.sourceHash) {
+      await writeFile(file, setField(text, 'sourceHash', q(hash)), 'utf8');
+      backfilled += 1;
+      console.log(`补记哈希：${path.relative(ROOT, file)}`);
+      continue;
+    }
+
+    const meta = await readMeta(imagePath);
+    const auto = {
+      camera: meta.camera,
+      lens: meta.lens,
+      aperture: meta.aperture,
+      shutter: meta.shutter,
+      iso: Number(meta.iso) > 0 ? Number(meta.iso) : '',
+      focalLength: meta.focal,
+    };
+    let updated = text;
+    for (const [key, value] of Object.entries(auto)) {
+      if (value) updated = setField(updated, key, typeof value === 'number' ? String(value) : q(value));
+    }
+
+    const thumbPath = path.join(ROOT, 'public', (fields.thumb || `photos/thumbs/${base}.webp`).replace(/^\//, ''));
+    const okThumb = await guard(path.relative(ROOT, imagePath), () => makeThumb(imagePath, thumbPath));
+    const okDisplay = await guard(path.relative(ROOT, imagePath), () => makeDisplay(imagePath, path.join(DISPLAY, `${base}.webp`)));
+
+    // 派生图成功后再写哈希：失败时下次运行仍会重试，不会留下过期缩略图
+    if (okThumb && okDisplay) {
+      await writeFile(file, setField(updated, 'sourceHash', q(hash)), 'utf8');
+      refreshed += 1;
+      console.log(`照片变动，已刷新：${path.relative(ROOT, file)}`);
+    } else {
+      console.warn(`照片已变动但派生图生成失败，md 未更新，下次会重试：${path.relative(ROOT, file)}`);
+    }
+  }
+  return { removed, refreshed, backfilled };
+}
+
 async function main() {
   await mkdir(PUBLIC, { recursive: true });
   await mkdir(THUMBS, { recursive: true });
   await mkdir(DISPLAY, { recursive: true });
   await mkdir(CONTENT, { recursive: true });
 
+  const changes = await reconcile();
   const sources = [
     { dir: RAW, mode: 'compress' },
     { dir: CONTENT, mode: 'copy' },
@@ -236,7 +356,7 @@ async function main() {
 
   let processed = 0;
   let skipped = 0;
-  let removed = 0;
+  let removed = changes.removed;
   let failed = 0;
   const created = [];
 
@@ -317,7 +437,8 @@ async function main() {
 
       const thumbOk = await guard(path.relative(ROOT, current), () => makeThumb(current, path.join(THUMBS, `${base}.webp`)));
       if (!thumbOk) continue;
-      await writeFile(path.join(CONTENT, `${base}.md`), frontmatter(meta, image, thumb), 'utf8');
+      const hash = await sha256(path.join(ROOT, 'public', image));
+      await writeFile(path.join(CONTENT, `${base}.md`), frontmatter(meta, image, thumb, hash), 'utf8');
       created.push(path.relative(ROOT, path.join(CONTENT, `${base}.md`)));
       processed += 1;
     }
@@ -332,9 +453,7 @@ async function main() {
       await access(target);
       continue;
     } catch {}
-    const ok = await guard(path.relative(ROOT, file), () =>
-      sharp(file).rotate().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toFile(target),
-    );
+    const ok = await guard(path.relative(ROOT, file), () => makeDisplay(file, target));
     if (ok) displays += 1;
   }
 
@@ -352,7 +471,7 @@ async function main() {
     }
   }
 
-  console.log(`处理完成：新建 ${processed} 条，跳过 ${skipped} 条，失败 ${failed} 条，清理 ${removed} 张，补生成放大图 ${displays} 张。`);
+  console.log(`处理完成：新建 ${processed} 条，刷新 ${changes.refreshed} 条，补记哈希 ${changes.backfilled} 条，跳过 ${skipped} 条，失败 ${failed} 条，清理 ${removed} 张，补生成放大图 ${displays} 张。`);
   if (created.length) console.log(`生成的 md：\n  ${created.join('\n  ')}`);
 }
 

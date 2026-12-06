@@ -31,6 +31,7 @@ const photos = defineCollection({
   schema: z.object({
     title: z.string(),
     image: z.string(), // 相对 public/ 的路径，例如 photos/01.webp
+    sourceHash: z.string().optional(), // 正图的 sha256，用于检测照片是否被替换
     thumb: z.string().optional(), // 缩略图，缺省时直接用 image
     alt: z.string(),
     date: z.coerce.date(),
