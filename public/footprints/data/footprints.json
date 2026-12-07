@@ -1,0 +1,471 @@
+{
+  "schemaVersion": 2,
+  "coordinateSystem": "GCJ02",
+  "sourceNote": "公开示例数据：合成内容，不含真实位置或个人照片。",
+  "privacy": "public-sample",
+  "title": "行迹",
+  "subtitle": "把走过的路，摊开成一张纸",
+  "intro": "这是用于展示的示例足迹。",
+  "provinces": [
+    {
+      "name": "广东省",
+      "count": 3,
+      "cityCount": 3,
+      "firstDate": "2026-11-11",
+      "lastDate": "2026-11-03",
+      "cities": [
+        "广州",
+        "深圳",
+        "珠海"
+      ],
+      "cover": "footprints/photos/sample-1.svg",
+      "summary": "广东省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "source": "sample"
+    },
+    {
+      "name": "浙江省",
+      "count": 2,
+      "cityCount": 2,
+      "firstDate": "2026-10-07",
+      "lastDate": "2026-10-03",
+      "cities": [
+        "杭州",
+        "宁波"
+      ],
+      "cover": "footprints/photos/sample-2.svg",
+      "summary": "浙江省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "source": "sample"
+    },
+    {
+      "name": "四川省",
+      "count": 2,
+      "cityCount": 2,
+      "firstDate": "2026-09-07",
+      "lastDate": "2026-09-03",
+      "cities": [
+        "成都",
+        "乐山"
+      ],
+      "cover": "footprints/photos/sample-3.svg",
+      "summary": "四川省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "source": "sample"
+    },
+    {
+      "name": "云南省",
+      "count": 2,
+      "cityCount": 2,
+      "firstDate": "2026-08-07",
+      "lastDate": "2026-08-03",
+      "cities": [
+        "昆明",
+        "大理"
+      ],
+      "cover": "footprints/photos/sample-4.svg",
+      "summary": "云南省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "source": "sample"
+    },
+    {
+      "name": "福建省",
+      "count": 2,
+      "cityCount": 2,
+      "firstDate": "2026-07-07",
+      "lastDate": "2026-07-03",
+      "cities": [
+        "厦门",
+        "福州"
+      ],
+      "cover": "footprints/photos/sample-5.svg",
+      "summary": "福建省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "source": "sample"
+    }
+  ],
+  "records": [
+    {
+      "id": "sample-0-0",
+      "journeyId": "sample-0-0",
+      "date": "2026-11-03",
+      "province": "广东省",
+      "city": "广州",
+      "place": "广州·示例地点",
+      "title": "海边日落",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "SCENERY",
+      "lat": 23.3,
+      "lng": 113.4,
+      "photos": [
+        "footprints/photos/sample-1.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-1",
+      "journeyId": "sample-0-1",
+      "date": "2026-11-07",
+      "province": "广东省",
+      "city": "深圳",
+      "place": "深圳·示例地点",
+      "title": "街巷小吃",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "FOOD",
+      "lat": 23.3,
+      "lng": 113.7,
+      "photos": [
+        "footprints/photos/sample-2.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-2",
+      "journeyId": "sample-0-2",
+      "date": "2026-11-11",
+      "province": "广东省",
+      "city": "珠海",
+      "place": "珠海·示例地点",
+      "title": "山路徒步",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "NOTE",
+      "lat": 23.3,
+      "lng": 114,
+      "photos": [
+        "footprints/photos/sample-3.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-0",
+      "journeyId": "sample-1-0",
+      "date": "2026-10-03",
+      "province": "浙江省",
+      "city": "杭州",
+      "place": "杭州·示例地点",
+      "title": "街巷小吃",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "FOOD",
+      "lat": 29.3,
+      "lng": 120.2,
+      "photos": [
+        "footprints/photos/sample-2.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-1",
+      "journeyId": "sample-1-1",
+      "date": "2026-10-07",
+      "province": "浙江省",
+      "city": "宁波",
+      "place": "宁波·示例地点",
+      "title": "山路徒步",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "NOTE",
+      "lat": 29.3,
+      "lng": 120.5,
+      "photos": [
+        "footprints/photos/sample-3.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-0",
+      "journeyId": "sample-2-0",
+      "date": "2026-09-03",
+      "province": "四川省",
+      "city": "成都",
+      "place": "成都·示例地点",
+      "title": "山路徒步",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "NOTE",
+      "lat": 30.8,
+      "lng": 102.7,
+      "photos": [
+        "footprints/photos/sample-3.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-1",
+      "journeyId": "sample-2-1",
+      "date": "2026-09-07",
+      "province": "四川省",
+      "city": "乐山",
+      "place": "乐山·示例地点",
+      "title": "旧城散步",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "SCENERY",
+      "lat": 30.8,
+      "lng": 103,
+      "photos": [
+        "footprints/photos/sample-4.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-0",
+      "journeyId": "sample-3-0",
+      "date": "2026-08-03",
+      "province": "云南省",
+      "city": "昆明",
+      "place": "昆明·示例地点",
+      "title": "旧城散步",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "SCENERY",
+      "lat": 25.3,
+      "lng": 101.5,
+      "photos": [
+        "footprints/photos/sample-4.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-1",
+      "journeyId": "sample-3-1",
+      "date": "2026-08-07",
+      "province": "云南省",
+      "city": "大理",
+      "place": "大理·示例地点",
+      "title": "夜里赶路",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "FOOD",
+      "lat": 25.3,
+      "lng": 101.8,
+      "photos": [
+        "footprints/photos/sample-5.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-0",
+      "journeyId": "sample-4-0",
+      "date": "2026-07-03",
+      "province": "福建省",
+      "city": "厦门",
+      "place": "厦门·示例地点",
+      "title": "夜里赶路",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "FOOD",
+      "lat": 26.4,
+      "lng": 118,
+      "photos": [
+        "footprints/photos/sample-5.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-1",
+      "journeyId": "sample-4-1",
+      "date": "2026-07-07",
+      "province": "福建省",
+      "city": "福州",
+      "place": "福州·示例地点",
+      "title": "海边日落",
+      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "category": "NOTE",
+      "lat": 26.4,
+      "lng": 118.3,
+      "photos": [
+        "footprints/photos/sample-6.svg"
+      ],
+      "source": "sample"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "sample-0-0",
+      "date": "2026-11-03",
+      "title": "广州一日",
+      "destination": "广州",
+      "track": [
+        [
+          113.4,
+          23.3,
+          "2026-11-03T08:00:00+08:00"
+        ],
+        [
+          113.60000000000001,
+          23.400000000000002,
+          "2026-11-03T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-0-1",
+      "date": "2026-11-07",
+      "title": "深圳一日",
+      "destination": "深圳",
+      "track": [
+        [
+          113.7,
+          23.3,
+          "2026-11-07T08:00:00+08:00"
+        ],
+        [
+          113.9,
+          23.400000000000002,
+          "2026-11-07T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-0-2",
+      "date": "2026-11-11",
+      "title": "珠海一日",
+      "destination": "珠海",
+      "track": [
+        [
+          114,
+          23.3,
+          "2026-11-11T08:00:00+08:00"
+        ],
+        [
+          114.2,
+          23.400000000000002,
+          "2026-11-11T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-1-0",
+      "date": "2026-10-03",
+      "title": "杭州一日",
+      "destination": "杭州",
+      "track": [
+        [
+          120.2,
+          29.3,
+          "2026-10-03T08:00:00+08:00"
+        ],
+        [
+          120.4,
+          29.400000000000002,
+          "2026-10-03T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-1-1",
+      "date": "2026-10-07",
+      "title": "宁波一日",
+      "destination": "宁波",
+      "track": [
+        [
+          120.5,
+          29.3,
+          "2026-10-07T08:00:00+08:00"
+        ],
+        [
+          120.7,
+          29.400000000000002,
+          "2026-10-07T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-2-0",
+      "date": "2026-09-03",
+      "title": "成都一日",
+      "destination": "成都",
+      "track": [
+        [
+          102.7,
+          30.8,
+          "2026-09-03T08:00:00+08:00"
+        ],
+        [
+          102.9,
+          30.900000000000002,
+          "2026-09-03T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-2-1",
+      "date": "2026-09-07",
+      "title": "乐山一日",
+      "destination": "乐山",
+      "track": [
+        [
+          103,
+          30.8,
+          "2026-09-07T08:00:00+08:00"
+        ],
+        [
+          103.2,
+          30.900000000000002,
+          "2026-09-07T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-3-0",
+      "date": "2026-08-03",
+      "title": "昆明一日",
+      "destination": "昆明",
+      "track": [
+        [
+          101.5,
+          25.3,
+          "2026-08-03T08:00:00+08:00"
+        ],
+        [
+          101.7,
+          25.400000000000002,
+          "2026-08-03T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-3-1",
+      "date": "2026-08-07",
+      "title": "大理一日",
+      "destination": "大理",
+      "track": [
+        [
+          101.8,
+          25.3,
+          "2026-08-07T08:00:00+08:00"
+        ],
+        [
+          102,
+          25.400000000000002,
+          "2026-08-07T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-4-0",
+      "date": "2026-07-03",
+      "title": "厦门一日",
+      "destination": "厦门",
+      "track": [
+        [
+          118,
+          26.4,
+          "2026-07-03T08:00:00+08:00"
+        ],
+        [
+          118.2,
+          26.5,
+          "2026-07-03T10:00:00+08:00"
+        ]
+      ]
+    },
+    {
+      "id": "sample-4-1",
+      "date": "2026-07-07",
+      "title": "福州一日",
+      "destination": "福州",
+      "track": [
+        [
+          118.3,
+          26.4,
+          "2026-07-07T08:00:00+08:00"
+        ],
+        [
+          118.5,
+          26.5,
+          "2026-07-07T10:00:00+08:00"
+        ]
+      ]
+    }
+  ]
+}

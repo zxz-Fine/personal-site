@@ -19,7 +19,8 @@ draft: false
 - [6. 添加照片（一步完成）](#6-添加照片一步完成)
 - [7. 开拓一个新板块](#7-开拓一个新板块)
 - [8. 修改站点名称、导航等文案](#8-修改站点名称导航等文案)
-- [9. 常见问题与注意事项](#9-常见问题与注意事项)
+- [9. 足迹数据导入](#9-足迹数据导入)
+- [10. 常见问题与注意事项](#10-常见问题与注意事项)
 
 ## 1. 先理解整体结构
 
@@ -336,7 +337,21 @@ export const SITE = {
 
 想调整配色、字体、宽度等外观，改 `src/styles/global.css` 顶部的 `:root` CSS 变量，整站样式会一起变。
 
-## 9. 常见问题与注意事项
+## 9. 足迹数据导入
+
+足迹模块位于 `/footprints/`，数据来自手机行迹 App 导出的 `.xjpack` 包（本质是一个 ZIP，含 `manifest.json`、`records.json`、`photos.json`、`journeys.json`、`plans.json`、`tracks.gpx` 和 `media/`）。
+
+导入命令：
+
+```bash
+node scripts/import-xjpack.mjs <导出的.xjpack>
+```
+
+默认生成**公开示例数据**：合成的地点与占位图片，不含任何真实坐标、文案或照片，可直接发布。`--real` 参数会生成真实数据到 `public/footprints/data/footprints.real.json`，并把照片压缩后写入 `public/footprints/photos/`，这两个路径已被 Git 忽略，仅用于本地私有构建，不要提交或公开部署。
+
+脚本会按 App 源码移植 WGS84 → GCJ02 坐标转换，并对 GPX 轨迹做 10 米 Douglas-Peucker 抽稀，保证导出的点位与地区边界对齐。
+
+## 10. 常见问题与注意事项
 
 **Q：为什么新文章没出现在列表里？**
 检查：① `draft` 是不是 `true`；② 文件是否放在正确的 `src/content/` 子目录；③ 日期格式是否正确；④ 是否执行了 `npm run build` 且没有报错。

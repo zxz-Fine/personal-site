@@ -8,3 +8,6 @@ dist/
 Thumbs.db
 src/images/raw/*
 !src/images/raw/.gitkeep
+public/footprints/data/footprints.real.json
+public/footprints/photos/*
+!public/footprints/photos/sample-*.svg
