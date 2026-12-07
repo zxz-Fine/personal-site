@@ -104,66 +104,120 @@ const parseGpx = (xml) => {
 const readJson = async (dir, name) => JSON.parse(await readFile(path.join(dir, name), 'utf8'));
 const pad = (n) => String(n).padStart(2, '0');
 
-// ---- 公开示例：合成数据，不含任何真实坐标/文案/照片 ----
+// ---- 公开示例：合成数据，不含任何真实个人轨迹/照片，但使用真实城市街区坐标以便街道级预览 ----
 const buildSample = () => {
   const provinces = [
-    { name: '广东省', center: [113.4, 23.3], cities: ['广州', '深圳', '珠海'] },
-    { name: '浙江省', center: [120.2, 29.2], cities: ['杭州', '宁波'] },
-    { name: '四川省', center: [102.7, 30.6], cities: ['成都', '乐山'] },
-    { name: '云南省', center: [101.5, 25.0], cities: ['昆明', '大理'] },
-    { name: '福建省', center: [118.0, 26.0], cities: ['厦门', '福州'] },
+    {
+      name: '广东省',
+      cities: [
+        { name: '广州', spots: [['沙面岛江畔', 23.1066, 113.2438], ['东山口新河浦', 23.1235, 113.2966], ['海珠桥南岸', 23.1128, 113.2665]] },
+        { name: '深圳', spots: [['深圳湾公园日出剧场', 22.4956, 113.9518], ['华侨城创意文化园', 22.5385, 113.9912], ['莲花山山顶广场', 22.5536, 114.0582]] },
+        { name: '珠海', spots: [['情侣中路海滨泳场', 22.2568, 113.5825], ['野狸岛日月贝', 22.2902, 113.5812], ['香洲港防波堤', 22.2815, 113.5742]] },
+      ],
+    },
+    {
+      name: '浙江省',
+      cities: [
+        { name: '杭州', spots: [['北山街断桥残雪', 30.2588, 120.1516], ['南山路中国美院旁', 30.2422, 120.1592], ['满觉陇石屋洞', 30.2176, 120.1302]] },
+        { name: '宁波', spots: [['老外滩三江口', 29.8806, 121.5572], ['天一阁月湖西岸', 29.8712, 121.5388], ['鼓楼沿历史街区', 29.8775, 121.5456]] },
+      ],
+    },
+    {
+      name: '四川省',
+      cities: [
+        { name: '成都', spots: [['人民公园鹤鸣茶社', 30.6582, 104.0568], ['玉林西路街口', 30.6295, 104.0598], ['望江楼锦江岸', 30.6312, 104.0906]] },
+        { name: '乐山', spots: [['肖公嘴三江汇流处', 29.5516, 103.7655], ['张公桥老街', 29.5632, 103.7628], ['乌尤寺山径', 29.5398, 103.7735]] },
+      ],
+    },
+    {
+      name: '云南省',
+      cities: [
+        { name: '昆明', spots: [['翠湖公园九曲桥', 25.0492, 102.7036], ['文林街老书店旁', 25.0538, 102.7008], ['滇池海埂长堤', 24.9625, 102.6552]] },
+        { name: '大理', spots: [['人民路东段街巷', 25.6942, 100.1658], ['龙龛码头洱海边', 25.6548, 100.1812], ['才村湿地栈道', 25.7016, 100.1876]] },
+      ],
+    },
+    {
+      name: '福建省',
+      cities: [
+        { name: '厦门', spots: [['沙坡尾避风坞', 24.4382, 118.0886], ['八市开禾路口', 24.4578, 118.0785], ['黄厝海滨环岛路', 24.4426, 118.1528]] },
+        { name: '福州', spots: [['三坊七巷衣锦坊', 26.0852, 119.2962], ['烟台山乐群路', 26.0468, 119.3136], ['解放大桥闽江畔', 26.0518, 119.3102]] },
+      ],
+    },
   ];
-  const notes = ['海边日落', '街巷小吃', '山路徒步', '旧城散步', '夜里赶路'];
+  const titles = ['江畔暮色', '街巷穿行', '旧城寻访', '山径拾阶', '海岸漫步'];
+  const notes = [
+    '傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。',
+    '穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。',
+    '午后光线斜切过砖墙，街口行人不多，适合把步子放慢。',
+    '顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。',
+    '沿着海岸步道一直走到尽头，海风微咸，云层压得很低。',
+  ];
   const records = [];
   const journeys = [];
   provinces.forEach((p, pi) => {
-    p.cities.forEach((city, ci) => {
-      const id = `sample-${pi}-${ci}`;
-      const date = `2026-${pad(11 - pi)}-${pad(3 + ci * 4)}`;
-      const lng = p.center[0] + ci * 0.3;
-      const lat = p.center[1] + pi * 0.1;
-      records.push({
-        id,
-        journeyId: id,
-        date,
-        province: p.name,
-        city,
-        place: `${city}·示例地点`,
-        title: notes[(pi + ci) % notes.length],
-        note: '示例记录，用于展示足迹模块的排版与交互。',
-        category: ['SCENERY', 'FOOD', 'NOTE'][(pi + ci) % 3],
-        lat, lng,
-        photos: [`footprints/photos/sample-${((pi + ci) % 8) + 1}.svg`],
-        source: 'sample',
+    p.cities.forEach((cityObj, ci) => {
+      const city = cityObj.name;
+      const journeyId = `sample-${pi}-${ci}`;
+      const trackPts = [];
+      cityObj.spots.forEach(([spotName, lat, lng], k) => {
+        const id = `${journeyId}-${k}`;
+        const date = `2026-${pad(11 - pi)}-${pad(3 + ci * 4 + k * 2)}`;
+        trackPts.push([lat, lng, `${date}T${pad(9 + k * 3)}:20:00+08:00`]);
+        if (k < cityObj.spots.length - 1) {
+          const next = cityObj.spots[k + 1];
+          trackPts.push([
+            Number(((lat + next[1]) / 2 + 0.003).toFixed(5)),
+            Number(((lng + next[2]) / 2 - 0.002).toFixed(5)),
+            `${date}T${pad(10 + k * 3)}:40:00+08:00`,
+          ]);
+        }
+        records.push({
+          id,
+          journeyId,
+          date,
+          province: p.name,
+          city,
+          place: `${city} · ${spotName}`,
+          title: titles[(pi * 2 + ci + k) % titles.length],
+          note: notes[(pi + ci * 2 + k) % notes.length],
+          category: ['SCENERY', 'FOOD', 'NOTE'][(pi + ci + k) % 3],
+          lat,
+          lng,
+          photos: [`photos/sample-${((pi * 5 + ci * 3 + k) % 16) + 1}.svg`],
+          source: 'sample',
+        });
       });
-      journeys.push({
-        id,
-        date,
-        title: `${city}一日`,
-        destination: city,
-        track: [[lng, lat, `${date}T08:00:00+08:00`], [lng + 0.2, lat + 0.1, `${date}T10:00:00+08:00`]],
-      });
+      const jDate = `2026-${pad(11 - pi)}-${pad(3 + ci * 4)}`;
+      journeys.push({ id: journeyId, date: jDate, title: `${city}行记`, destination: city, track: trackPts });
     });
   });
-  const rollups = provinces.map((p) => ({
-    name: p.name,
-    count: records.filter((r) => r.province === p.name).length,
-    cityCount: p.cities.length,
-    firstDate: records.filter((r) => r.province === p.name).at(-1)?.date ?? '',
-    lastDate: records.filter((r) => r.province === p.name)[0]?.date ?? '',
-    cities: p.cities,
-    cover: records.find((r) => r.province === p.name)?.photos[0] ?? '',
-    summary: `${p.name}的示例足迹，展示地图、照片墙与旅迹回放。`,
-    source: 'sample',
-  }));
+  const dateRange = (items) => {
+    const sorted = items.map((r) => r.date.slice(0, 10)).filter(Boolean).sort();
+    return [sorted[0] ?? '', sorted.at(-1) ?? ''];
+  };
+  const rollups = provinces.map((p) => {
+    const provRecords = records.filter((r) => r.province === p.name);
+    const [firstDate, lastDate] = dateRange(provRecords);
+    return {
+      name: p.name,
+      count: provRecords.length,
+      cityCount: p.cities.length,
+      firstDate,
+      lastDate,
+      cities: p.cities.map((c) => c.name),
+      cover: provRecords[0]?.photos[0] ?? '',
+      summary: `收录 ${p.cities.map((c) => c.name).join('、')} 共 ${provRecords.length} 处现场记录。`,
+      source: 'sample',
+    };
+  });
   return {
     schemaVersion: 2,
     coordinateSystem: 'GCJ02',
-    sourceNote: '公开示例数据：合成内容，不含真实位置或个人照片。',
+    sourceNote: '公开示例数据：合成路线与底片占位图，不含个人隐私轨迹。',
     privacy: 'public-sample',
-    title: '行迹',
-    subtitle: '把走过的路，摊开成一张纸',
-    intro: '这是用于展示的示例足迹。',
+    title: '足迹',
+    subtitle: '山川与街巷的空间归档',
+    intro: '按地理坐标与时间线整理的旅途现场记录。',
     provinces: rollups,
     records,
     journeys,
@@ -189,7 +243,7 @@ const buildReal = async (srcDir) => {
 
   const records = [];
   for (const r of recordsRaw.filter((x) => !x.deleted && x.lat != null && x.lng != null)) {
-    const [lng, lat] = wgs84ToGcj02(r.lat, r.lng);
+    const [lat, lng] = wgs84ToGcj02(r.lat, r.lng);
     const files = photoByRecord.get(r.id) ?? [];
     const photos = [];
     for (const file of files) {
@@ -197,7 +251,7 @@ const buildReal = async (srcDir) => {
       const source = path.join(srcDir, file);
       try {
         await sharp(source).rotate().resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72 }).toFile(path.join(PHOTOS, name));
-        photos.push(`footprints/photos/${name}`);
+        photos.push(`photos/${name}`);
       } catch (err) {
         console.error(`图片处理失败 ${source}: ${err.message}`);
       }
@@ -230,21 +284,22 @@ const buildReal = async (srcDir) => {
       title: planTitle.get(j.planId) || j.localDate,
       destination: '',
       track: simplified.map(([lng, lat, time]) => {
-        const [glng, glat] = wgs84ToGcj02(lat, lng);
-        return [glng, glat, time];
+        const [glat, glng] = wgs84ToGcj02(lat, lng);
+        return [glat, glng, time];
       }),
     };
   });
 
   const provinces = [];
   for (const [name, items] of Map.groupBy(records, (r) => r.province)) {
+    const dates = items.map((r) => String(r.date || '').slice(0, 10)).filter(Boolean).sort();
     provinces.push({
       name,
       count: items.length,
       cityCount: new Set(items.map((r) => r.city)).size,
-      firstDate: items.at(-1)?.date ?? '',
-      lastDate: items[0]?.date ?? '',
-      cities: [...new Set(items.map((r) => r.city))],
+      firstDate: dates[0] ?? '',
+      lastDate: dates.at(-1) ?? '',
+      cities: [...new Set(items.map((r) => r.city).filter(Boolean))],
       cover: items.find((r) => r.photos.length)?.photos[0] ?? '',
       summary: '',
       source: 'real',
@@ -256,8 +311,8 @@ const buildReal = async (srcDir) => {
     coordinateSystem: 'GCJ02',
     sourceNote: `来自 ${manifest.deviceId} 的 ${manifest.exportType} 导出，导出时间 ${manifest.exportedAt}`,
     privacy: 'private-local-only',
-    title: '行迹',
-    subtitle: '把走过的路，摊开成一张纸',
+    title: '足迹',
+    subtitle: '山川与街巷的空间归档',
     intro: '',
     provinces,
     records,
@@ -266,9 +321,18 @@ const buildReal = async (srcDir) => {
 };
 
 async function main() {
-  const [input, ...flags] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  if (args.includes('--sample')) {
+    await mkdir(OUT, { recursive: true });
+    const data = buildSample();
+    const target = path.join(OUT, 'footprints.json');
+    await writeFile(target, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
+    console.log(`生成 ${path.relative(ROOT, target)}：${data.provinces.length} 省 / ${data.records.length} 记录 / ${data.journeys.length} 旅迹`);
+    return;
+  }
+  const [input, ...flags] = args;
   if (!input) {
-    console.error('用法：node scripts/import-xjpack.mjs <file.xjpack> [--real]');
+    console.error('用法：node scripts/import-xjpack.mjs <file.xjpack> [--real] | --sample');
     process.exitCode = 1;
     return;
   }

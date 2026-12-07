@@ -1,269 +1,643 @@
 {
   "schemaVersion": 2,
   "coordinateSystem": "GCJ02",
-  "sourceNote": "公开示例数据：合成内容，不含真实位置或个人照片。",
+  "sourceNote": "公开示例数据：合成路线与底片占位图，不含个人隐私轨迹。",
   "privacy": "public-sample",
-  "title": "行迹",
-  "subtitle": "把走过的路，摊开成一张纸",
-  "intro": "这是用于展示的示例足迹。",
+  "title": "足迹",
+  "subtitle": "山川与街巷的空间归档",
+  "intro": "按地理坐标与时间线整理的旅途现场记录。",
   "provinces": [
     {
       "name": "广东省",
-      "count": 3,
+      "count": 9,
       "cityCount": 3,
-      "firstDate": "2026-11-11",
-      "lastDate": "2026-11-03",
+      "firstDate": "2026-11-03",
+      "lastDate": "2026-11-15",
       "cities": [
         "广州",
         "深圳",
         "珠海"
       ],
-      "cover": "footprints/photos/sample-1.svg",
-      "summary": "广东省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "cover": "photos/sample-1.svg",
+      "summary": "收录 广州、深圳、珠海 共 9 处现场记录。",
       "source": "sample"
     },
     {
       "name": "浙江省",
-      "count": 2,
+      "count": 6,
       "cityCount": 2,
-      "firstDate": "2026-10-07",
-      "lastDate": "2026-10-03",
+      "firstDate": "2026-10-03",
+      "lastDate": "2026-10-11",
       "cities": [
         "杭州",
         "宁波"
       ],
-      "cover": "footprints/photos/sample-2.svg",
-      "summary": "浙江省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "cover": "photos/sample-6.svg",
+      "summary": "收录 杭州、宁波 共 6 处现场记录。",
       "source": "sample"
     },
     {
       "name": "四川省",
-      "count": 2,
+      "count": 6,
       "cityCount": 2,
-      "firstDate": "2026-09-07",
-      "lastDate": "2026-09-03",
+      "firstDate": "2026-09-03",
+      "lastDate": "2026-09-11",
       "cities": [
         "成都",
         "乐山"
       ],
-      "cover": "footprints/photos/sample-3.svg",
-      "summary": "四川省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "cover": "photos/sample-11.svg",
+      "summary": "收录 成都、乐山 共 6 处现场记录。",
       "source": "sample"
     },
     {
       "name": "云南省",
-      "count": 2,
+      "count": 6,
       "cityCount": 2,
-      "firstDate": "2026-08-07",
-      "lastDate": "2026-08-03",
+      "firstDate": "2026-08-03",
+      "lastDate": "2026-08-11",
       "cities": [
         "昆明",
         "大理"
       ],
-      "cover": "footprints/photos/sample-4.svg",
-      "summary": "云南省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "cover": "photos/sample-16.svg",
+      "summary": "收录 昆明、大理 共 6 处现场记录。",
       "source": "sample"
     },
     {
       "name": "福建省",
-      "count": 2,
+      "count": 6,
       "cityCount": 2,
-      "firstDate": "2026-07-07",
-      "lastDate": "2026-07-03",
+      "firstDate": "2026-07-03",
+      "lastDate": "2026-07-11",
       "cities": [
         "厦门",
         "福州"
       ],
-      "cover": "footprints/photos/sample-5.svg",
-      "summary": "福建省的示例足迹，展示地图、照片墙与旅迹回放。",
+      "cover": "photos/sample-5.svg",
+      "summary": "收录 厦门、福州 共 6 处现场记录。",
       "source": "sample"
     }
   ],
   "records": [
     {
-      "id": "sample-0-0",
+      "id": "sample-0-0-0",
       "journeyId": "sample-0-0",
       "date": "2026-11-03",
       "province": "广东省",
       "city": "广州",
-      "place": "广州·示例地点",
-      "title": "海边日落",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "广州 · 沙面岛江畔",
+      "title": "江畔暮色",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
       "category": "SCENERY",
-      "lat": 23.3,
-      "lng": 113.4,
+      "lat": 23.1066,
+      "lng": 113.2438,
       "photos": [
-        "footprints/photos/sample-1.svg"
+        "photos/sample-1.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-0-1",
+      "id": "sample-0-0-1",
+      "journeyId": "sample-0-0",
+      "date": "2026-11-05",
+      "province": "广东省",
+      "city": "广州",
+      "place": "广州 · 东山口新河浦",
+      "title": "街巷穿行",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
+      "category": "FOOD",
+      "lat": 23.1235,
+      "lng": 113.2966,
+      "photos": [
+        "photos/sample-2.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-0-2",
+      "journeyId": "sample-0-0",
+      "date": "2026-11-07",
+      "province": "广东省",
+      "city": "广州",
+      "place": "广州 · 海珠桥南岸",
+      "title": "旧城寻访",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
+      "category": "NOTE",
+      "lat": 23.1128,
+      "lng": 113.2665,
+      "photos": [
+        "photos/sample-3.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-1-0",
       "journeyId": "sample-0-1",
       "date": "2026-11-07",
       "province": "广东省",
       "city": "深圳",
-      "place": "深圳·示例地点",
-      "title": "街巷小吃",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "深圳 · 深圳湾公园日出剧场",
+      "title": "街巷穿行",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
       "category": "FOOD",
-      "lat": 23.3,
-      "lng": 113.7,
+      "lat": 22.4956,
+      "lng": 113.9518,
       "photos": [
-        "footprints/photos/sample-2.svg"
+        "photos/sample-4.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-0-2",
+      "id": "sample-0-1-1",
+      "journeyId": "sample-0-1",
+      "date": "2026-11-09",
+      "province": "广东省",
+      "city": "深圳",
+      "place": "深圳 · 华侨城创意文化园",
+      "title": "旧城寻访",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
+      "category": "NOTE",
+      "lat": 22.5385,
+      "lng": 113.9912,
+      "photos": [
+        "photos/sample-5.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-1-2",
+      "journeyId": "sample-0-1",
+      "date": "2026-11-11",
+      "province": "广东省",
+      "city": "深圳",
+      "place": "深圳 · 莲花山山顶广场",
+      "title": "山径拾阶",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
+      "category": "SCENERY",
+      "lat": 22.5536,
+      "lng": 114.0582,
+      "photos": [
+        "photos/sample-6.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-2-0",
       "journeyId": "sample-0-2",
       "date": "2026-11-11",
       "province": "广东省",
       "city": "珠海",
-      "place": "珠海·示例地点",
-      "title": "山路徒步",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "珠海 · 情侣中路海滨泳场",
+      "title": "旧城寻访",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
       "category": "NOTE",
-      "lat": 23.3,
-      "lng": 114,
+      "lat": 22.2568,
+      "lng": 113.5825,
       "photos": [
-        "footprints/photos/sample-3.svg"
+        "photos/sample-7.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-1-0",
+      "id": "sample-0-2-1",
+      "journeyId": "sample-0-2",
+      "date": "2026-11-13",
+      "province": "广东省",
+      "city": "珠海",
+      "place": "珠海 · 野狸岛日月贝",
+      "title": "山径拾阶",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
+      "category": "SCENERY",
+      "lat": 22.2902,
+      "lng": 113.5812,
+      "photos": [
+        "photos/sample-8.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-0-2-2",
+      "journeyId": "sample-0-2",
+      "date": "2026-11-15",
+      "province": "广东省",
+      "city": "珠海",
+      "place": "珠海 · 香洲港防波堤",
+      "title": "海岸漫步",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
+      "category": "FOOD",
+      "lat": 22.2815,
+      "lng": 113.5742,
+      "photos": [
+        "photos/sample-9.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-0-0",
       "journeyId": "sample-1-0",
       "date": "2026-10-03",
       "province": "浙江省",
       "city": "杭州",
-      "place": "杭州·示例地点",
-      "title": "街巷小吃",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "杭州 · 北山街断桥残雪",
+      "title": "旧城寻访",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
       "category": "FOOD",
-      "lat": 29.3,
-      "lng": 120.2,
+      "lat": 30.2588,
+      "lng": 120.1516,
       "photos": [
-        "footprints/photos/sample-2.svg"
+        "photos/sample-6.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-1-1",
+      "id": "sample-1-0-1",
+      "journeyId": "sample-1-0",
+      "date": "2026-10-05",
+      "province": "浙江省",
+      "city": "杭州",
+      "place": "杭州 · 南山路中国美院旁",
+      "title": "山径拾阶",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
+      "category": "NOTE",
+      "lat": 30.2422,
+      "lng": 120.1592,
+      "photos": [
+        "photos/sample-7.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-0-2",
+      "journeyId": "sample-1-0",
+      "date": "2026-10-07",
+      "province": "浙江省",
+      "city": "杭州",
+      "place": "杭州 · 满觉陇石屋洞",
+      "title": "海岸漫步",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
+      "category": "SCENERY",
+      "lat": 30.2176,
+      "lng": 120.1302,
+      "photos": [
+        "photos/sample-8.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-1-0",
       "journeyId": "sample-1-1",
       "date": "2026-10-07",
       "province": "浙江省",
       "city": "宁波",
-      "place": "宁波·示例地点",
-      "title": "山路徒步",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "宁波 · 老外滩三江口",
+      "title": "山径拾阶",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
       "category": "NOTE",
-      "lat": 29.3,
-      "lng": 120.5,
+      "lat": 29.8806,
+      "lng": 121.5572,
       "photos": [
-        "footprints/photos/sample-3.svg"
+        "photos/sample-9.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-2-0",
+      "id": "sample-1-1-1",
+      "journeyId": "sample-1-1",
+      "date": "2026-10-09",
+      "province": "浙江省",
+      "city": "宁波",
+      "place": "宁波 · 天一阁月湖西岸",
+      "title": "海岸漫步",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
+      "category": "SCENERY",
+      "lat": 29.8712,
+      "lng": 121.5388,
+      "photos": [
+        "photos/sample-10.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-1-1-2",
+      "journeyId": "sample-1-1",
+      "date": "2026-10-11",
+      "province": "浙江省",
+      "city": "宁波",
+      "place": "宁波 · 鼓楼沿历史街区",
+      "title": "江畔暮色",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
+      "category": "FOOD",
+      "lat": 29.8775,
+      "lng": 121.5456,
+      "photos": [
+        "photos/sample-11.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-0-0",
       "journeyId": "sample-2-0",
       "date": "2026-09-03",
       "province": "四川省",
       "city": "成都",
-      "place": "成都·示例地点",
-      "title": "山路徒步",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "成都 · 人民公园鹤鸣茶社",
+      "title": "海岸漫步",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
       "category": "NOTE",
-      "lat": 30.8,
-      "lng": 102.7,
+      "lat": 30.6582,
+      "lng": 104.0568,
       "photos": [
-        "footprints/photos/sample-3.svg"
+        "photos/sample-11.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-2-1",
+      "id": "sample-2-0-1",
+      "journeyId": "sample-2-0",
+      "date": "2026-09-05",
+      "province": "四川省",
+      "city": "成都",
+      "place": "成都 · 玉林西路街口",
+      "title": "江畔暮色",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
+      "category": "SCENERY",
+      "lat": 30.6295,
+      "lng": 104.0598,
+      "photos": [
+        "photos/sample-12.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-0-2",
+      "journeyId": "sample-2-0",
+      "date": "2026-09-07",
+      "province": "四川省",
+      "city": "成都",
+      "place": "成都 · 望江楼锦江岸",
+      "title": "街巷穿行",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
+      "category": "FOOD",
+      "lat": 30.6312,
+      "lng": 104.0906,
+      "photos": [
+        "photos/sample-13.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-1-0",
       "journeyId": "sample-2-1",
       "date": "2026-09-07",
       "province": "四川省",
       "city": "乐山",
-      "place": "乐山·示例地点",
-      "title": "旧城散步",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "乐山 · 肖公嘴三江汇流处",
+      "title": "江畔暮色",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
       "category": "SCENERY",
-      "lat": 30.8,
-      "lng": 103,
+      "lat": 29.5516,
+      "lng": 103.7655,
       "photos": [
-        "footprints/photos/sample-4.svg"
+        "photos/sample-14.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-3-0",
+      "id": "sample-2-1-1",
+      "journeyId": "sample-2-1",
+      "date": "2026-09-09",
+      "province": "四川省",
+      "city": "乐山",
+      "place": "乐山 · 张公桥老街",
+      "title": "街巷穿行",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
+      "category": "FOOD",
+      "lat": 29.5632,
+      "lng": 103.7628,
+      "photos": [
+        "photos/sample-15.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-2-1-2",
+      "journeyId": "sample-2-1",
+      "date": "2026-09-11",
+      "province": "四川省",
+      "city": "乐山",
+      "place": "乐山 · 乌尤寺山径",
+      "title": "旧城寻访",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
+      "category": "NOTE",
+      "lat": 29.5398,
+      "lng": 103.7735,
+      "photos": [
+        "photos/sample-16.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-0-0",
       "journeyId": "sample-3-0",
       "date": "2026-08-03",
       "province": "云南省",
       "city": "昆明",
-      "place": "昆明·示例地点",
-      "title": "旧城散步",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "昆明 · 翠湖公园九曲桥",
+      "title": "街巷穿行",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
       "category": "SCENERY",
-      "lat": 25.3,
-      "lng": 101.5,
+      "lat": 25.0492,
+      "lng": 102.7036,
       "photos": [
-        "footprints/photos/sample-4.svg"
+        "photos/sample-16.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-3-1",
+      "id": "sample-3-0-1",
+      "journeyId": "sample-3-0",
+      "date": "2026-08-05",
+      "province": "云南省",
+      "city": "昆明",
+      "place": "昆明 · 文林街老书店旁",
+      "title": "旧城寻访",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
+      "category": "FOOD",
+      "lat": 25.0538,
+      "lng": 102.7008,
+      "photos": [
+        "photos/sample-1.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-0-2",
+      "journeyId": "sample-3-0",
+      "date": "2026-08-07",
+      "province": "云南省",
+      "city": "昆明",
+      "place": "昆明 · 滇池海埂长堤",
+      "title": "山径拾阶",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
+      "category": "NOTE",
+      "lat": 24.9625,
+      "lng": 102.6552,
+      "photos": [
+        "photos/sample-2.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-1-0",
       "journeyId": "sample-3-1",
       "date": "2026-08-07",
       "province": "云南省",
       "city": "大理",
-      "place": "大理·示例地点",
-      "title": "夜里赶路",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "大理 · 人民路东段街巷",
+      "title": "旧城寻访",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
       "category": "FOOD",
-      "lat": 25.3,
-      "lng": 101.8,
+      "lat": 25.6942,
+      "lng": 100.1658,
       "photos": [
-        "footprints/photos/sample-5.svg"
+        "photos/sample-3.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-4-0",
+      "id": "sample-3-1-1",
+      "journeyId": "sample-3-1",
+      "date": "2026-08-09",
+      "province": "云南省",
+      "city": "大理",
+      "place": "大理 · 龙龛码头洱海边",
+      "title": "山径拾阶",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
+      "category": "NOTE",
+      "lat": 25.6548,
+      "lng": 100.1812,
+      "photos": [
+        "photos/sample-4.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-3-1-2",
+      "journeyId": "sample-3-1",
+      "date": "2026-08-11",
+      "province": "云南省",
+      "city": "大理",
+      "place": "大理 · 才村湿地栈道",
+      "title": "海岸漫步",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
+      "category": "SCENERY",
+      "lat": 25.7016,
+      "lng": 100.1876,
+      "photos": [
+        "photos/sample-5.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-0-0",
       "journeyId": "sample-4-0",
       "date": "2026-07-03",
       "province": "福建省",
       "city": "厦门",
-      "place": "厦门·示例地点",
-      "title": "夜里赶路",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "厦门 · 沙坡尾避风坞",
+      "title": "山径拾阶",
+      "note": "沿着海岸步道一直走到尽头，海风微咸，云层压得很低。",
       "category": "FOOD",
-      "lat": 26.4,
-      "lng": 118,
+      "lat": 24.4382,
+      "lng": 118.0886,
       "photos": [
-        "footprints/photos/sample-5.svg"
+        "photos/sample-5.svg"
       ],
       "source": "sample"
     },
     {
-      "id": "sample-4-1",
+      "id": "sample-4-0-1",
+      "journeyId": "sample-4-0",
+      "date": "2026-07-05",
+      "province": "福建省",
+      "city": "厦门",
+      "place": "厦门 · 八市开禾路口",
+      "title": "海岸漫步",
+      "note": "傍晚沿水岸慢走，退潮后的石阶还留着湿气，远处灯火次第亮起。",
+      "category": "NOTE",
+      "lat": 24.4578,
+      "lng": 118.0785,
+      "photos": [
+        "photos/sample-6.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-0-2",
+      "journeyId": "sample-4-0",
+      "date": "2026-07-07",
+      "province": "福建省",
+      "city": "厦门",
+      "place": "厦门 · 黄厝海滨环岛路",
+      "title": "江畔暮色",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
+      "category": "SCENERY",
+      "lat": 24.4426,
+      "lng": 118.1528,
+      "photos": [
+        "photos/sample-7.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-1-0",
       "journeyId": "sample-4-1",
       "date": "2026-07-07",
       "province": "福建省",
       "city": "福州",
-      "place": "福州·示例地点",
-      "title": "海边日落",
-      "note": "示例记录，用于展示足迹模块的排版与交互。",
+      "place": "福州 · 三坊七巷衣锦坊",
+      "title": "海岸漫步",
+      "note": "穿过老街区的骑楼与树影，在转角小店停下来喝了一杯热茶。",
       "category": "NOTE",
-      "lat": 26.4,
-      "lng": 118.3,
+      "lat": 26.0852,
+      "lng": 119.2962,
       "photos": [
-        "footprints/photos/sample-6.svg"
+        "photos/sample-8.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-1-1",
+      "journeyId": "sample-4-1",
+      "date": "2026-07-09",
+      "province": "福建省",
+      "city": "福州",
+      "place": "福州 · 烟台山乐群路",
+      "title": "江畔暮色",
+      "note": "午后光线斜切过砖墙，街口行人不多，适合把步子放慢。",
+      "category": "SCENERY",
+      "lat": 26.0468,
+      "lng": 119.3136,
+      "photos": [
+        "photos/sample-9.svg"
+      ],
+      "source": "sample"
+    },
+    {
+      "id": "sample-4-1-2",
+      "journeyId": "sample-4-1",
+      "date": "2026-07-11",
+      "province": "福建省",
+      "city": "福州",
+      "place": "福州 · 解放大桥闽江畔",
+      "title": "街巷穿行",
+      "note": "顺着石板坡道往高处走，风穿过树梢，视野在半山处忽然开阔。",
+      "category": "FOOD",
+      "lat": 26.0518,
+      "lng": 119.3102,
+      "photos": [
+        "photos/sample-10.svg"
       ],
       "source": "sample"
     }
@@ -272,198 +646,363 @@
     {
       "id": "sample-0-0",
       "date": "2026-11-03",
-      "title": "广州一日",
+      "title": "广州行记",
       "destination": "广州",
       "track": [
         [
-          113.4,
-          23.3,
-          "2026-11-03T08:00:00+08:00"
+          23.1066,
+          113.2438,
+          "2026-11-03T09:20:00+08:00"
         ],
         [
-          113.60000000000001,
-          23.400000000000002,
-          "2026-11-03T10:00:00+08:00"
+          23.11805,
+          113.2682,
+          "2026-11-03T10:40:00+08:00"
+        ],
+        [
+          23.1235,
+          113.2966,
+          "2026-11-05T12:20:00+08:00"
+        ],
+        [
+          23.12115,
+          113.27955,
+          "2026-11-05T13:40:00+08:00"
+        ],
+        [
+          23.1128,
+          113.2665,
+          "2026-11-07T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-0-1",
       "date": "2026-11-07",
-      "title": "深圳一日",
+      "title": "深圳行记",
       "destination": "深圳",
       "track": [
         [
-          113.7,
-          23.3,
-          "2026-11-07T08:00:00+08:00"
+          22.4956,
+          113.9518,
+          "2026-11-07T09:20:00+08:00"
         ],
         [
-          113.9,
-          23.400000000000002,
-          "2026-11-07T10:00:00+08:00"
+          22.52005,
+          113.9695,
+          "2026-11-07T10:40:00+08:00"
+        ],
+        [
+          22.5385,
+          113.9912,
+          "2026-11-09T12:20:00+08:00"
+        ],
+        [
+          22.54905,
+          114.0227,
+          "2026-11-09T13:40:00+08:00"
+        ],
+        [
+          22.5536,
+          114.0582,
+          "2026-11-11T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-0-2",
       "date": "2026-11-11",
-      "title": "珠海一日",
+      "title": "珠海行记",
       "destination": "珠海",
       "track": [
         [
-          114,
-          23.3,
-          "2026-11-11T08:00:00+08:00"
+          22.2568,
+          113.5825,
+          "2026-11-11T09:20:00+08:00"
         ],
         [
-          114.2,
-          23.400000000000002,
-          "2026-11-11T10:00:00+08:00"
+          22.2765,
+          113.57985,
+          "2026-11-11T10:40:00+08:00"
+        ],
+        [
+          22.2902,
+          113.5812,
+          "2026-11-13T12:20:00+08:00"
+        ],
+        [
+          22.28885,
+          113.5757,
+          "2026-11-13T13:40:00+08:00"
+        ],
+        [
+          22.2815,
+          113.5742,
+          "2026-11-15T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-1-0",
       "date": "2026-10-03",
-      "title": "杭州一日",
+      "title": "杭州行记",
       "destination": "杭州",
       "track": [
         [
-          120.2,
-          29.3,
-          "2026-10-03T08:00:00+08:00"
+          30.2588,
+          120.1516,
+          "2026-10-03T09:20:00+08:00"
         ],
         [
-          120.4,
-          29.400000000000002,
-          "2026-10-03T10:00:00+08:00"
+          30.2535,
+          120.1534,
+          "2026-10-03T10:40:00+08:00"
+        ],
+        [
+          30.2422,
+          120.1592,
+          "2026-10-05T12:20:00+08:00"
+        ],
+        [
+          30.2329,
+          120.1427,
+          "2026-10-05T13:40:00+08:00"
+        ],
+        [
+          30.2176,
+          120.1302,
+          "2026-10-07T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-1-1",
       "date": "2026-10-07",
-      "title": "宁波一日",
+      "title": "宁波行记",
       "destination": "宁波",
       "track": [
         [
-          120.5,
-          29.3,
-          "2026-10-07T08:00:00+08:00"
+          29.8806,
+          121.5572,
+          "2026-10-07T09:20:00+08:00"
         ],
         [
-          120.7,
-          29.400000000000002,
-          "2026-10-07T10:00:00+08:00"
+          29.8789,
+          121.546,
+          "2026-10-07T10:40:00+08:00"
+        ],
+        [
+          29.8712,
+          121.5388,
+          "2026-10-09T12:20:00+08:00"
+        ],
+        [
+          29.87735,
+          121.5402,
+          "2026-10-09T13:40:00+08:00"
+        ],
+        [
+          29.8775,
+          121.5456,
+          "2026-10-11T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-2-0",
       "date": "2026-09-03",
-      "title": "成都一日",
+      "title": "成都行记",
       "destination": "成都",
       "track": [
         [
-          102.7,
-          30.8,
-          "2026-09-03T08:00:00+08:00"
+          30.6582,
+          104.0568,
+          "2026-09-03T09:20:00+08:00"
         ],
         [
-          102.9,
-          30.900000000000002,
-          "2026-09-03T10:00:00+08:00"
+          30.64685,
+          104.0563,
+          "2026-09-03T10:40:00+08:00"
+        ],
+        [
+          30.6295,
+          104.0598,
+          "2026-09-05T12:20:00+08:00"
+        ],
+        [
+          30.63335,
+          104.0732,
+          "2026-09-05T13:40:00+08:00"
+        ],
+        [
+          30.6312,
+          104.0906,
+          "2026-09-07T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-2-1",
       "date": "2026-09-07",
-      "title": "乐山一日",
+      "title": "乐山行记",
       "destination": "乐山",
       "track": [
         [
-          103,
-          30.8,
-          "2026-09-07T08:00:00+08:00"
+          29.5516,
+          103.7655,
+          "2026-09-07T09:20:00+08:00"
         ],
         [
-          103.2,
-          30.900000000000002,
-          "2026-09-07T10:00:00+08:00"
+          29.5604,
+          103.76215,
+          "2026-09-07T10:40:00+08:00"
+        ],
+        [
+          29.5632,
+          103.7628,
+          "2026-09-09T12:20:00+08:00"
+        ],
+        [
+          29.5545,
+          103.76615,
+          "2026-09-09T13:40:00+08:00"
+        ],
+        [
+          29.5398,
+          103.7735,
+          "2026-09-11T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-3-0",
       "date": "2026-08-03",
-      "title": "昆明一日",
+      "title": "昆明行记",
       "destination": "昆明",
       "track": [
         [
-          101.5,
-          25.3,
-          "2026-08-03T08:00:00+08:00"
+          25.0492,
+          102.7036,
+          "2026-08-03T09:20:00+08:00"
         ],
         [
-          101.7,
-          25.400000000000002,
-          "2026-08-03T10:00:00+08:00"
+          25.0545,
+          102.7002,
+          "2026-08-03T10:40:00+08:00"
+        ],
+        [
+          25.0538,
+          102.7008,
+          "2026-08-05T12:20:00+08:00"
+        ],
+        [
+          25.01115,
+          102.676,
+          "2026-08-05T13:40:00+08:00"
+        ],
+        [
+          24.9625,
+          102.6552,
+          "2026-08-07T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-3-1",
       "date": "2026-08-07",
-      "title": "大理一日",
+      "title": "大理行记",
       "destination": "大理",
       "track": [
         [
-          101.8,
-          25.3,
-          "2026-08-07T08:00:00+08:00"
+          25.6942,
+          100.1658,
+          "2026-08-07T09:20:00+08:00"
         ],
         [
-          102,
-          25.400000000000002,
-          "2026-08-07T10:00:00+08:00"
+          25.6775,
+          100.1715,
+          "2026-08-07T10:40:00+08:00"
+        ],
+        [
+          25.6548,
+          100.1812,
+          "2026-08-09T12:20:00+08:00"
+        ],
+        [
+          25.6812,
+          100.1824,
+          "2026-08-09T13:40:00+08:00"
+        ],
+        [
+          25.7016,
+          100.1876,
+          "2026-08-11T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-4-0",
       "date": "2026-07-03",
-      "title": "厦门一日",
+      "title": "厦门行记",
       "destination": "厦门",
       "track": [
         [
-          118,
-          26.4,
-          "2026-07-03T08:00:00+08:00"
+          24.4382,
+          118.0886,
+          "2026-07-03T09:20:00+08:00"
         ],
         [
-          118.2,
-          26.5,
-          "2026-07-03T10:00:00+08:00"
+          24.451,
+          118.08155,
+          "2026-07-03T10:40:00+08:00"
+        ],
+        [
+          24.4578,
+          118.0785,
+          "2026-07-05T12:20:00+08:00"
+        ],
+        [
+          24.4532,
+          118.11365,
+          "2026-07-05T13:40:00+08:00"
+        ],
+        [
+          24.4426,
+          118.1528,
+          "2026-07-07T15:20:00+08:00"
         ]
       ]
     },
     {
       "id": "sample-4-1",
       "date": "2026-07-07",
-      "title": "福州一日",
+      "title": "福州行记",
       "destination": "福州",
       "track": [
         [
-          118.3,
-          26.4,
-          "2026-07-07T08:00:00+08:00"
+          26.0852,
+          119.2962,
+          "2026-07-07T09:20:00+08:00"
         ],
         [
-          118.5,
-          26.5,
-          "2026-07-07T10:00:00+08:00"
+          26.069,
+          119.3029,
+          "2026-07-07T10:40:00+08:00"
+        ],
+        [
+          26.0468,
+          119.3136,
+          "2026-07-09T12:20:00+08:00"
+        ],
+        [
+          26.0523,
+          119.3099,
+          "2026-07-09T13:40:00+08:00"
+        ],
+        [
+          26.0518,
+          119.3102,
+          "2026-07-11T15:20:00+08:00"
         ]
       ]
     }

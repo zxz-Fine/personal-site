@@ -1,7 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="600">
-<rect width="900" height="600" fill="#e9e3d7"/>
-<path d="M0 420 L200 260 L360 400 L540 220 L720 380 L900 250 L900 600 L0 600 Z" fill="#c8bdad"/>
-<circle cx="720" cy="140" r="60" fill="#f5efe3"/>
-<text x="40" y="70" font-family="serif" font-size="44" fill="#5e554a">SAMPLE 08</text>
-<text x="40" y="560" font-family="serif" font-size="24" fill="#7b7266">示例影像 · 非真实足迹</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" width="900" height="600">
+  <rect width="900" height="600" fill="#efeae0"/>
+  <line x1="0" y1="222" x2="900" y2="222" stroke="#524c44" stroke-width="0.6" stroke-dasharray="3 5" opacity="0.18"/>
+  <line x1="248" y1="0" x2="248" y2="600" stroke="#524c44" stroke-width="0.6" stroke-dasharray="3 5" opacity="0.18"/>
+  <circle cx="248" cy="222" r="26" fill="#dcd4c5" stroke="#857b6d" stroke-width="1" opacity="0.85"/>
+  <path d="M0 350 Q 240 346, 480 335 T 900 315 L900 600 L0 600 Z" fill="#bfb5a3"/>
+  <path d="M0 436 C 260 386, 580 481, 900 406 L900 600 L0 600 Z" fill="#857b6d"/>
+  <path d="M0 445 Q 300 445, 900 439" fill="none" stroke="#efeae0" stroke-width="1" opacity="0.45"/>
+  <path d="M0 473 Q 340 473, 900 467" fill="none" stroke="#efeae0" stroke-width="1" opacity="0.45"/>
+  <path d="M0 501 Q 380 501, 900 495" fill="none" stroke="#efeae0" stroke-width="1" opacity="0.45"/>
+  <path d="M0 529 Q 420 529, 900 523" fill="none" stroke="#efeae0" stroke-width="1" opacity="0.45"/>
+  <path d="M0 557 Q 460 557, 900 551" fill="none" stroke="#efeae0" stroke-width="1" opacity="0.45"/>
+  <rect x="18" y="18" width="864" height="564" fill="none" stroke="#524c44" stroke-width="1" opacity="0.28"/>
 </svg>

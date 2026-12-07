@@ -1,0 +1,155 @@
+---
+import fs from 'node:fs';
+import path from 'node:path';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/footprints.css';
+import type { FootprintsPayload } from '../../scripts/footprints/types';
+
+const base = import.meta.env.BASE_URL;
+const dataDir = path.join(process.cwd(), 'public', 'footprints', 'data');
+const realPath = path.join(dataDir, 'footprints.real.json');
+const samplePath = path.join(dataDir, 'footprints.json');
+const targetPath = fs.existsSync(realPath) ? realPath : samplePath;
+const payload: FootprintsPayload = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+const safeJson = JSON.stringify(payload).replace(/</g, '\\u003c');
+---
+
+<BaseLayout title="足迹" description="按地理坐标与时间线整理的省市行迹、街道轨迹与旅途现场归档。">
+  <svg width="1" height="1" style="position:fixed;left:-9999px;top:-9999px;pointer-events:none" aria-hidden="true">
+    <defs>
+      <filter id="fp-duotone-light" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.169 0.560 0.953" />
+          <feFuncG type="table" tableValues="0.161 0.545 0.933" />
+          <feFuncB type="table" tableValues="0.149 0.515 0.894" />
+        </feComponentTransfer>
+      </filter>
+      <filter id="fp-duotone-dark" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0" />
+        <feComponentTransfer>
+          <feFuncR type="table" tableValues="0.910 0.760 0.440 0.255 0.169" />
+          <feFuncG type="table" tableValues="0.880 0.730 0.420 0.240 0.161" />
+          <feFuncB type="table" tableValues="0.830 0.680 0.390 0.218 0.149" />
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="container container--wide page" id="fp-root" data-base={base}>
+    <h1 class="page-title" style="view-transition-name: origin-title">足迹</h1>
+
+    <section class="fp-workbench" aria-label="足迹测绘档案台">
+      <header class="fp-toolbar" data-pagefind-ignore>
+        <nav class="fp-crumbs" id="fp-crumbs" aria-label="足迹层级导航">
+          <button type="button" class="fp-crumb is-current" data-nav="country">全国总览</button>
+        </nav>
+        <div class="fp-toolbar-right">
+          <span class="fp-coord-readout" id="fp-coord-readout">35.0000°N  105.0000°E</span>
+          <div class="fp-city-tools" id="fp-city-tools" role="group" aria-label="街道地图工具" hidden>
+            <button type="button" id="fp-zoom-in" aria-label="放大地图">+</button>
+            <button type="button" id="fp-zoom-out" aria-label="缩小地图">−</button>
+            <button type="button" id="fp-fit-btn">复位视野</button>
+            <button type="button" id="fp-replay-btn">轨迹回放</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="fp-workbench-body">
+        <div class="fp-stage">
+          <div class="fp-atlas-wrap" id="fp-atlas-wrap">
+            <svg class="fp-atlas-svg" id="fp-atlas-svg" role="img" aria-label="足迹测绘地图"></svg>
+            <div class="fp-hover-tip" id="fp-hover-tip" hidden></div>
+            <div class="fp-stage-foot">
+              <div class="fp-scale-box">
+                <span class="fp-scale-line" id="fp-scale-line"></span>
+                <span id="fp-scale-label">500 km</span>
+              </div>
+              <span class="fp-stage-badge">点击省域或城市锚点逐级深入</span>
+            </div>
+          </div>
+
+          <div class="fp-street-wrap" id="fp-street-wrap" hidden>
+            <div class="fp-street-host" id="fp-street-host"></div>
+            <div class="fp-stage-foot">
+              <span class="fp-stage-badge">街道详图 · GCJ-02 坐标对齐</span>
+            </div>
+          </div>
+        </div>
+
+        <aside class="fp-ledger" aria-label="足迹目录与现场详情">
+          <header class="fp-ledger-head">
+            <div>
+              <h2 class="fp-ledger-title" id="fp-ledger-title">全国总览</h2>
+              <p class="fp-ledger-sub" id="fp-ledger-sub"></p>
+            </div>
+            <div class="fp-ledger-stat">
+              <span class="fp-ledger-count" id="fp-ledger-count">{String(payload.provinces.length).padStart(2, '0')}</span>
+              <span class="fp-ledger-unit" id="fp-ledger-unit">到访省域</span>
+            </div>
+          </header>
+          <div class="fp-ledger-tabs" id="fp-ledger-tabs" hidden></div>
+          <ol class="fp-ledger-list" id="fp-ledger-list"></ol>
+          <div class="fp-inspector" id="fp-inspector" hidden aria-live="polite"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="fp-archive-section" aria-label="旅途现场归档">
+      <div class="section-head">
+        <h2 id="fp-archive-title">旅途现场归档</h2>
+        <button type="button" class="fp-archive-reset" id="fp-archive-reset" hidden>返回全国全部</button>
+      </div>
+      <div class="fp-archive-groups" id="fp-archive-groups"></div>
+    </section>
+  </div>
+
+  <dialog class="lightbox" id="fp-lightbox" aria-label="足迹影像大图" data-pagefind-ignore>
+    <div class="lightbox-inner">
+      <img class="lightbox-img" alt="" decoding="async" />
+      <div class="lightbox-info">
+        <h2 class="lightbox-title"></h2>
+        <p class="lightbox-meta"></p>
+        <dl class="lightbox-specs">
+          <div data-fp-field="region"><dt>省市</dt><dd></dd></div>
+          <div data-fp-field="place"><dt>地点</dt><dd></dd></div>
+          <div data-fp-field="coord"><dt>坐标</dt><dd></dd></div>
+          <div data-fp-field="date"><dt>日期</dt><dd></dd></div>
+          <div data-fp-field="journey"><dt>旅迹</dt><dd></dd></div>
+        </dl>
+        <div class="lightbox-actions">
+          <button type="button" data-lb="prev">上一张</button>
+          <button type="button" data-lb="next">下一张</button>
+          <button type="button" data-lb="locate">地图定位</button>
+          <button type="button" data-lb="close">关闭</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="application/json" id="fp-initial-data" set:html={safeJson}></script>
+
+  <script>
+    import { mountFootprintsApp } from '../../scripts/footprints/controller';
+    import type { FootprintsPayload } from '../../scripts/footprints/types';
+
+    let cleanup: (() => void) | null = null;
+
+    const boot = () => {
+      cleanup?.();
+      cleanup = null;
+      const root = document.getElementById('fp-root');
+      const jsonEl = document.getElementById('fp-initial-data');
+      if (!root || !jsonEl?.textContent) return;
+      const data = JSON.parse(jsonEl.textContent) as FootprintsPayload;
+      const base = root.dataset.base || '/';
+      cleanup = mountFootprintsApp(root, data, base);
+    };
+
+    document.addEventListener('astro:page-load', boot);
+    document.addEventListener('astro:before-swap', () => {
+      cleanup?.();
+      cleanup = null;
+    });
+  </script>
+</BaseLayout>

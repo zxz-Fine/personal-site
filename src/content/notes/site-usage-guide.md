@@ -33,10 +33,11 @@ draft: false
 | `src/content/photos/` | 照片条目（一张一个 `.md`） | 经常 |
 | `public/photos/` | 真正的图片文件 | 传照片时 |
 | `src/images/raw/` | 原图暂存（不上传 Git） | 走压缩流程时 |
+| `public/footprints/data/` | 足迹省市数据与行政区划边界 | 导入新足迹包时 |
 | `src/consts.ts` | 站点标题、描述、作者、导航 | 偶尔 |
 | `src/content.config.ts` | 定义每类内容的字段 | 加新板块时 |
-| `src/pages/` | 页面模板（列表页 / 详情页） | 加新板块时 |
-| `src/styles/global.css` | 全站样式 | 想换外观时 |
+| `src/pages/` | 页面模板（含列表页、详情页与足迹页） | 加新板块时 |
+| `src/styles/` | 全站与足迹模块样式（`global.css` / `footprints.css`） | 想换外观时 |
 
 其余文件（构建配置、部署脚本）保持原样即可。
 
@@ -339,17 +340,23 @@ export const SITE = {
 
 ## 9. 足迹数据导入
 
-足迹模块位于 `/footprints/`，数据来自手机行迹 App 导出的 `.xjpack` 包（本质是一个 ZIP，含 `manifest.json`、`records.json`、`photos.json`、`journeys.json`、`plans.json`、`tracks.gpx` 和 `media/`）。
+足迹模块位于 `/footprints/`（页面模板 `src/pages/footprints/index.astro`，交互与测绘脚本位于 `src/scripts/footprints/`），采用「全国/省域离线矢量测绘 + 城市街道级相纸双色调详图 + 下方旅迹现场归档」架构，支持轨迹回放、暗房灯箱与亮暗双色主题。
 
-导入命令：
+数据来自手机行迹 App 导出的 `.xjpack` 包（本质是一个 ZIP，含 `manifest.json`、`records.json`、`photos.json`、`journeys.json`、`plans.json`、`tracks.gpx` 和 `media/`）。常用命令：
 
 ```bash
-node scripts/import-xjpack.mjs <导出的.xjpack>
+# 1. 导入真实行迹包（写入本地私有文件，已被 Git 忽略，构建时自动优先读取）
+node scripts/import-xjpack.mjs <导出的.xjpack> --real
+
+# 2. 重新生成公开脱敏示例数据（直接写回 public/footprints/data/footprints.json，可安全提交）
+node scripts/import-xjpack.mjs --sample
+
+# 3. 重新生成 16 幅银盐等高线示例底片占位图
+node scripts/gen-footprint-samples.mjs
 ```
 
-默认生成**公开示例数据**：合成的地点与占位图片，不含任何真实坐标、文案或照片，可直接发布。`--real` 参数会生成真实数据到 `public/footprints/data/footprints.real.json`，并把照片压缩后写入 `public/footprints/photos/`，这两个路径已被 Git 忽略，仅用于本地私有构建，不要提交或公开部署。
-
-脚本会按 App 源码移植 WGS84 → GCJ02 坐标转换，并对 GPX 轨迹做 10 米 Douglas-Peucker 抽稀，保证导出的点位与地区边界对齐。
+- **构建读取优先级**：`npm run dev` 或 `npm run build` 时，若本地存在 `public/footprints/data/footprints.real.json` 则自动采用真实数据；不存在时自动回退至公开示例 `footprints.json`（GitHub Pages / Cloudflare Pages 线上构建始终使用脱敏示例，确保个人真实轨迹不外泄）。
+- **坐标与底图容灾**：导入脚本将包内 `WGS-84` 坐标统一转换为 `GCJ-02` 并对 GPX 轨迹做 10 米 Douglas-Peucker 抽稀；城市街道层主源使用原生 `GCJ-02` 中文 `@2x` 街道瓦片，海外环境自动切换 CARTO `@2x` 并执行 `GCJ-02 → WGS-84` 逆向纠偏，离线环境自动降级为本地 `boundaries/*.json` 区县轮廓。
 
 ## 10. 常见问题与注意事项
 

@@ -39,7 +39,7 @@ const here = Astro.url.pathname;
       {SITE.nav.map((item) => {
         const href = `${base}${item.href}`;
         const active = item.href === '' ? here === base : here.startsWith(href);
-        return <a href={href} class:list={{ active }} aria-current={active ? 'page' : undefined} data-astro-reload={item.href === 'footprints/' ? '' : undefined}>[ <span class="nav-label">{item.label}</span> ]</a>;
+        return <a href={href} class:list={{ active }} aria-current={active ? 'page' : undefined}>[ <span class="nav-label">{item.label}</span> ]</a>;
       })}
     </nav>
   </div>
@@ -49,7 +49,7 @@ const here = Astro.url.pathname;
       {SITE.nav.map((item) => {
         const href = `${base}${item.href}`;
         const active = item.href === '' ? here === base : here.startsWith(href);
-        return <a href={href} class:list={{ active }} aria-current={active ? 'page' : undefined} data-astro-reload={item.href === 'footprints/' ? '' : undefined}>[ {item.label} ]</a>;
+        return <a href={href} class:list={{ active }} aria-current={active ? 'page' : undefined}>[ {item.label} ]</a>;
       })}
     </nav>
   </div>
