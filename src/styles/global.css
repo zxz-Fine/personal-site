@@ -1049,7 +1049,7 @@ body.search-open { overflow: hidden; }
   background: var(--accent);
   margin-bottom: 24px;
 }
-.prose { max-width: 60rem; font-size: 1.0625rem; line-height: 1.75; }
+.prose { max-width: 72rem; font-size: 1.0625rem; line-height: 1.75; }
 
 .article-aside {
   grid-column: 11 / 13;
@@ -1071,9 +1071,11 @@ body.search-open { overflow: hidden; }
 }
 .toc ul { list-style: none; }
 .toc li { margin-bottom: 8px; }
-.toc a { transition: color 160ms ease; }
+.toc a { display: block; overflow-wrap: anywhere; transition: color 160ms ease; }
 .toc a:hover { color: var(--accent); }
-.toc .toc-3 { padding-left: 12px; }
+.toc .toc-2 { padding-left: 12px; }
+.toc .toc-3 { padding-left: 24px; }
+.toc .toc-4 { padding-left: 36px; }
 .prose p { margin-bottom: 24px; }
 .prose h2 {
   font-family: var(--font-display);
@@ -1108,6 +1110,8 @@ body.search-open { overflow: hidden; }
   border: 1px solid var(--rule);
   padding: 1px 4px;
 }
+/* 行内代码（反引号标注）用主题红，区别于正文；代码块保留 Shiki 语法高亮 */
+.prose :not(pre) > code { color: var(--accent); }
 .code-wrap { position: relative; margin-bottom: 24px; }
 .code-wrap pre {
   border: 1px solid var(--rule);

@@ -14,7 +14,7 @@ const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title={note.data.title} description={note.data.description}>
-  <div class="container page">
+  <div class="container container--wide page">
   <article class="article">
     <div class="article-head">
       <h1 style={`view-transition-name: note-${vtName(note.id)}`}>{note.data.title}</h1>
