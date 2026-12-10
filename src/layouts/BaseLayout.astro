@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import '../styles/ambient.css';
+import '../styles/monograph.css';
 import { ClientRouter } from 'astro:transitions';
 import AmbientLight from '../components/AmbientLight.astro';
 import SiteHeader from '../components/SiteHeader.astro';
@@ -33,6 +34,8 @@ const base = import.meta.env.BASE_URL;
     <link rel="preload" as="font" type="font/woff2" href={geistUrl} crossorigin="anonymous" />
     <link rel="preload" as="font" type="font/woff2" href={serifUrl} crossorigin="anonymous" />
     <link rel="preload" as="font" type="font/woff2" href={serifItalicUrl} crossorigin="anonymous" />
+    <link rel="preconnect" href="https://fonts.loli.net" crossorigin="anonymous" />
+    <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500&display=swap" />
     <title>{pageTitle}</title>
     <ClientRouter />
     <script is:inline>
@@ -222,6 +225,33 @@ const base = import.meta.env.BASE_URL;
       };
       addCopyButtons();
       document.addEventListener('astro:page-load', addCopyButtons);
+
+      // 杂志右栏实时导读联动：悬停或聚焦列表行时平滑更新右侧导读摘要
+      const bindEditorialPreviews = () => {
+        document.querySelectorAll<HTMLElement>('[data-preview-list]').forEach((list) => {
+          const targetId = list.dataset.previewList;
+          if (!targetId) return;
+          const panel = document.getElementById(targetId);
+          if (!panel || list.dataset.previewBound === '1') return;
+          list.dataset.previewBound = '1';
+          const titleEl = panel.querySelector<HTMLElement>('[data-pv-title]');
+          const descEl = panel.querySelector<HTMLElement>('[data-pv-desc]');
+          const metaEl = panel.querySelector<HTMLElement>('[data-pv-meta]');
+          const kickerEl = panel.querySelector<HTMLElement>('[data-pv-kicker]');
+          const apply = (item: HTMLElement) => {
+            if (kickerEl && item.dataset.pvNo) kickerEl.textContent = `ENTRY ${item.dataset.pvNo}`;
+            if (titleEl && item.dataset.pvTitle) titleEl.textContent = item.dataset.pvTitle;
+            if (descEl) descEl.textContent = item.dataset.pvDesc || '点击阅读全文内容与详细记录。';
+            if (metaEl && item.dataset.pvMeta) metaEl.textContent = item.dataset.pvMeta;
+          };
+          list.querySelectorAll<HTMLElement>('[data-pv-title]').forEach((item) => {
+            item.addEventListener('mouseenter', () => apply(item));
+            item.addEventListener('focusin', () => apply(item));
+          });
+        });
+      };
+      bindEditorialPreviews();
+      document.addEventListener('astro:page-load', bindEditorialPreviews);
 
       // 纸面光影与鼠标微视差：直接更新独立合成层 transform，零重绘零样式级联，静止后自动停帧
       const leafTl = document.getElementById('ambient-leaf-tl');

@@ -16,3 +16,36 @@ export function isVisible<T extends { data: { draft: boolean } }>(entry: T): boo
 export function vtName(id: string): string {
   return String(id).replace(/[^a-zA-Z0-9_-]/g, (c) => `-${c.charCodeAt(0).toString(16)}`);
 }
+
+// 统计文章/笔记字数与预估阅读时长（用于杂志化列表与导读栏）
+export function readingStats(body?: string): { words: number; minutes: number } {
+  if (!body) return { words: 0, minutes: 1 };
+  const plain = body
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`]*`/g, ' ')
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_|~`-]/g, ' ');
+  const cjk = (plain.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const latin = (plain.match(/[A-Za-z0-9]+/g) ?? []).length;
+  const words = cjk + latin;
+  const minutes = Math.max(1, Math.round(words / 360));
+  return { words, minutes };
+}
+
+// 拼接单张照片的胶片边码规格（如 "35mm · f/2.8 · 1/125s · ISO 400"）
+export function formatPhotoSpecs(data: {
+  focalLength?: number;
+  aperture?: number;
+  shutter?: string;
+  iso?: number;
+  camera?: string;
+}): string {
+  const parts: string[] = [];
+  if (data.focalLength) parts.push(`${data.focalLength}mm`);
+  if (data.aperture) parts.push(`f/${data.aperture}`);
+  if (data.shutter) parts.push(data.shutter);
+  if (data.iso) parts.push(`ISO ${data.iso}`);
+  if (parts.length === 0 && data.camera) parts.push(data.camera);
+  return parts.join(' · ');
+}

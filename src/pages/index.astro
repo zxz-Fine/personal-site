@@ -2,49 +2,98 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../consts';
-import { formatDate, isVisible, sortByDate, vtName } from '../utils/format';
+import { formatDate, formatPhotoSpecs, isVisible, readingStats, sortByDate, vtName } from '../utils/format';
+import { loadFootprintsSummary } from '../utils/footprints-summary';
 
 const base = import.meta.env.BASE_URL;
+const allPosts = sortByDate(await getCollection('posts', isVisible));
+const allNotes = sortByDate(await getCollection('notes', isVisible));
+const allPhotos = sortByDate(await getCollection('photos', isVisible));
+const fp = loadFootprintsSummary();
 
-const posts = sortByDate(await getCollection('posts', isVisible)).slice(0, 3);
-const notes = sortByDate(await getCollection('notes', isVisible)).slice(0, 3);
-const photos = sortByDate(await getCollection('photos', isVisible)).slice(0, 3);
-
-const heroPhoto = photos[0];
-const heroImage = heroPhoto ? (heroPhoto.data.thumb ?? heroPhoto.data.image) : '';
-const heroYear = heroPhoto?.data.date.getFullYear() ?? new Date().getFullYear();
-const contact = photos.map((p, i) => ({
+const posts = allPosts.slice(0, 3);
+const notes = allNotes.slice(0, 3);
+const stagePhotos = allPhotos.slice(0, 4).map((p, i) => ({
+  no: String(i + 1).padStart(2, '0'),
   src: `${base}${p.data.thumb ?? p.data.image}`,
   alt: p.data.alt,
-  no: String(i + 1).padStart(2, '0'),
+  title: p.data.title,
+  date: formatDate(p.data.date),
+  specs: [p.data.location, formatPhotoSpecs(p.data)].filter(Boolean).join(' · ') || formatDate(p.data.date),
 }));
+const leadFrame = stagePhotos[0];
+const totalWordsCount = allPosts.length + allNotes.length;
+const yearNow = new Date().getFullYear();
 ---
 
 <BaseLayout>
   <div class="container page">
     <section class="hero">
       <div class="hero-copy">
-        <p class="hero-kicker">{SITE.subtitle}</p>
-        <h1 class="hero-title">{SITE.title}</h1>
-        <p class="hero-lede">
-          记录日常、照片与想法的地方。这里收着最近写下的字、拍下的画面，和随手记下的笔记。
-        </p>
-        <a class="hero-link" href={`${base}photos/`}>看照片</a>
+        <div>
+          <p class="hero-issue">ISSUE {yearNow} · MONOGRAPH ARCHIVE</p>
+          <h1 class="hero-title">{SITE.title}</h1>
+          <p class="hero-lede">
+            用镜头、脚步与文字整理一份克制的个人田野档案——收着拍下的光影、走过的城市与留下的思考。
+          </p>
+        </div>
+
+        <div class="hero-ledger" aria-label="站点归档统计">
+          <div class="hero-ledger-item">
+            <span class="hero-ledger-val">{String(allPhotos.length).padStart(2, '0')}</span>
+            <span class="hero-ledger-key">FRAMES · 影像</span>
+          </div>
+          <div class="hero-ledger-item">
+            <span class="hero-ledger-val">{String(fp.cityCount).padStart(2, '0')}</span>
+            <span class="hero-ledger-key">CITIES · 足迹</span>
+          </div>
+          <div class="hero-ledger-item">
+            <span class="hero-ledger-val">{String(totalWordsCount).padStart(2, '0')}</span>
+            <span class="hero-ledger-key">ENTRIES · 文字</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="hero-link" href={`${base}photos/`}>进入摄影画廊 →</a>
+          <a class="hero-link" href={`${base}footprints/`}>浏览足迹档案 →</a>
+        </div>
       </div>
 
-      {heroPhoto && (
-        <figure class="hero-print">
-          <img src={`${base}${heroImage}`} alt={heroPhoto.data.alt} />
-          <figcaption class="print-caption">
-            <span class="frame-no">No. {contact[0]?.no ?? '01'}</span>
-            <span>接触印相 · {heroYear}</span>
+      {leadFrame && (
+        <figure class="hero-stage" id="hero-stage" aria-label="暗房观片台">
+          <span class="stage-mark stage-mark--tl" aria-hidden="true"></span>
+          <span class="stage-mark stage-mark--tr" aria-hidden="true"></span>
+          <span class="stage-mark stage-mark--bl" aria-hidden="true"></span>
+          <span class="stage-mark stage-mark--br" aria-hidden="true"></span>
+
+          <div class="stage-bar">
+            <span class="stage-no" id="hero-stage-no">FRAME {leadFrame.no} / {String(stagePhotos.length).padStart(2, '0')}</span>
+            <span class="stage-specs" id="hero-stage-specs">{leadFrame.specs}</span>
+          </div>
+          <div class="stage-frame">
+            <img id="hero-stage-img" src={leadFrame.src} alt={leadFrame.alt} />
+          </div>
+          <figcaption class="stage-caption">
+            <span class="stage-title" id="hero-stage-title">{leadFrame.title}</span>
+            <a class="stage-open" href={`${base}photos/`}>全部 {allPhotos.length} 帧 →</a>
           </figcaption>
-          <div class="contact-sheet" aria-label="最近照片的接触印相">
-            {contact.map((item) => (
-              <figure class="contact-frame">
+          <div class="stage-strip" role="tablist" aria-label="切换接触印相底片">
+            {stagePhotos.map((item, idx) => (
+              <button
+                type="button"
+                class:list={['stage-thumb', { 'is-active': idx === 0 }]}
+                role="tab"
+                aria-selected={idx === 0 ? 'true' : 'false'}
+                aria-label={`查看第 ${item.no} 帧：${item.title}`}
+                data-src={item.src}
+                data-alt={item.alt}
+                data-title={item.title}
+                data-no={`FRAME ${item.no} / ${String(stagePhotos.length).padStart(2, '0')}`}
+                data-specs={item.specs}
+              >
                 <img src={item.src} alt={item.alt} loading="lazy" />
                 <span class="no" aria-hidden="true">{item.no}</span>
-              </figure>
+              </button>
             ))}
           </div>
         </figure>
@@ -56,65 +105,151 @@ const contact = photos.map((p, i) => ({
         <h2>最近的博客</h2>
         <a href={`${base}blog/`}>查看全部</a>
       </div>
-      <ul class="list">
-        {posts.map((p) => (
-          <li>
-            <div class="row">
-              <a class="row-title" href={`${base}blog/${p.id}/`} style={`view-transition-name: post-${vtName(p.id)}`}>{p.data.title}</a>
-              <time datetime={p.data.date.toISOString()} style={`view-transition-name: post-${vtName(p.id)}-date`}>{formatDate(p.data.date)}</time>
-            </div>
-            {p.data.description && <p class="desc">{p.data.description}</p>}
-          </li>
-        ))}
+      <ul class="list" data-preview-list="home-post-preview">
+        {posts.map((p, i) => {
+          const stat = readingStats(p.body);
+          const no = String(i + 1).padStart(2, '0');
+          const meta = `${formatDate(p.data.date)} · 约 ${stat.minutes} 分钟`;
+          return (
+            <li data-pv-no={no} data-pv-title={p.data.title} data-pv-desc={p.data.description ?? ''} data-pv-meta={meta}>
+              <div class="row">
+                <div class="row-main">
+                  <span class="row-no" aria-hidden="true">{no}</span>
+                  <a class="row-title" href={`${base}blog/${p.id}/`} style={`view-transition-name: post-${vtName(p.id)}`}>{p.data.title}</a>
+                </div>
+                <div class="row-meta">
+                  <span>{stat.minutes} min</span>
+                  <time datetime={p.data.date.toISOString()} style={`view-transition-name: post-${vtName(p.id)}-date`}>{formatDate(p.data.date)}</time>
+                </div>
+              </div>
+              {p.data.description && <p class="desc">{p.data.description}</p>}
+            </li>
+          );
+        })}
         {posts.length === 0 && <li class="empty">还没有文章。</li>}
       </ul>
-      <aside class="section-aside">
-        <span class="count">{String(posts.length).padStart(2, '0')}</span>
+      <aside class="section-aside" id="home-post-preview">
+        <span class="count">{String(allPosts.length).padStart(2, '0')}</span>
         <span class="count-label">篇近期文字</span>
+        {posts[0] && (
+          <div class="aside-preview">
+            <p class="aside-preview-kicker" data-pv-kicker>ENTRY 01</p>
+            <p class="aside-preview-title" data-pv-title>{posts[0].data.title}</p>
+            <p class="aside-preview-desc" data-pv-desc>{posts[0].data.description ?? '点击阅读全文内容与详细记录。'}</p>
+            <p class="aside-preview-meta" data-pv-meta>{formatDate(posts[0].data.date)} · 约 {readingStats(posts[0].body).minutes} 分钟</p>
+          </div>
+        )}
       </aside>
     </section>
 
-    <section class="section">
-      <div class="section-head">
-        <h2>最近的照片</h2>
-        <a href={`${base}photos/`}>查看全部</a>
-      </div>
-      {photos.length === 0 ? (
-        <p class="empty">还没有照片。</p>
-      ) : (
-        <div class="photo-grid photo-grid--home">
-          {photos.map((p) => (
-            <figure class="photo-card">
-              <img src={`${base}${p.data.thumb ?? p.data.image}`} alt={p.data.alt} loading="lazy" />
-              <h3>{p.data.title}</h3>
-              <div class="meta">{formatDate(p.data.date)}</div>
-            </figure>
+    {fp.recentCities.length > 0 && (
+      <section class="section">
+        <div class="section-head">
+          <h2>足迹档案 · {fp.provinceCount} 省 {fp.cityCount} 城</h2>
+          <a href={`${base}footprints/`}>打开测绘档案台 →</a>
+        </div>
+        <div class="atlas-band">
+          {fp.recentCities.map((c, idx) => (
+            <a class="atlas-card" href={`${base}footprints/`}>
+              <div class="atlas-card-top">
+                <span>LOC {String(idx + 1).padStart(2, '0')}</span>
+                <span>{c.date}</span>
+              </div>
+              <div>
+                <h3 class="atlas-card-city">{c.city}</h3>
+                <p class="atlas-card-place">{c.province} · {c.place}</p>
+              </div>
+            </a>
           ))}
         </div>
-      )}
-    </section>
+      </section>
+    )}
 
     <section class="section">
       <div class="section-head">
         <h2>最近的笔记</h2>
         <a href={`${base}notes/`}>查看全部</a>
       </div>
-      <ul class="list">
-        {notes.map((n) => (
-          <li>
-            <div class="row">
-              <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
-              <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
-            </div>
-            {n.data.description && <p class="desc">{n.data.description}</p>}
-          </li>
-        ))}
+      <ul class="list" data-preview-list="home-note-preview">
+        {notes.map((n, i) => {
+          const stat = readingStats(n.body);
+          const no = String(i + 1).padStart(2, '0');
+          const meta = `${formatDate(n.data.date)} · 约 ${stat.minutes} 分钟`;
+          return (
+            <li data-pv-no={no} data-pv-title={n.data.title} data-pv-desc={n.data.description ?? ''} data-pv-meta={meta}>
+              <div class="row">
+                <div class="row-main">
+                  <span class="row-no" aria-hidden="true">{no}</span>
+                  <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
+                </div>
+                <div class="row-meta">
+                  <span>{stat.minutes} min</span>
+                  <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
+                </div>
+              </div>
+              {n.data.description && <p class="desc">{n.data.description}</p>}
+            </li>
+          );
+        })}
         {notes.length === 0 && <li class="empty">还没有笔记。</li>}
       </ul>
-      <aside class="section-aside">
-        <span class="count">{String(notes.length).padStart(2, '0')}</span>
+      <aside class="section-aside" id="home-note-preview">
+        <span class="count">{String(allNotes.length).padStart(2, '0')}</span>
         <span class="count-label">条随手记录</span>
+        {notes[0] && (
+          <div class="aside-preview">
+            <p class="aside-preview-kicker" data-pv-kicker>ENTRY 01</p>
+            <p class="aside-preview-title" data-pv-title>{notes[0].data.title}</p>
+            <p class="aside-preview-desc" data-pv-desc>{notes[0].data.description ?? '点击阅读笔记正文。'}</p>
+            <p class="aside-preview-meta" data-pv-meta>{formatDate(notes[0].data.date)} · 约 {readingStats(notes[0].body).minutes} 分钟</p>
+          </div>
+        )}
       </aside>
     </section>
   </div>
+
+  <script>
+    const initHeroStage = () => {
+      const stage = document.getElementById('hero-stage');
+      if (!stage || stage.dataset.bound === '1') return;
+      stage.dataset.bound = '1';
+      const img = document.getElementById('hero-stage-img') as HTMLImageElement | null;
+      const noEl = document.getElementById('hero-stage-no');
+      const specsEl = document.getElementById('hero-stage-specs');
+      const titleEl = document.getElementById('hero-stage-title');
+      const thumbs = Array.from(stage.querySelectorAll<HTMLButtonElement>('.stage-thumb'));
+      if (!img || thumbs.length === 0) return;
+
+      let activeIdx = 0;
+      const select = (idx: number) => {
+        if (idx === activeIdx || !thumbs[idx]) return;
+        activeIdx = idx;
+        const btn = thumbs[idx];
+        thumbs.forEach((b, i) => {
+          b.classList.toggle('is-active', i === idx);
+          b.setAttribute('aria-selected', String(i === idx));
+        });
+        img.classList.add('is-fading');
+        window.setTimeout(() => {
+          if (btn.dataset.src) img.src = btn.dataset.src;
+          if (btn.dataset.alt) img.alt = btn.dataset.alt;
+          if (noEl && btn.dataset.no) noEl.textContent = btn.dataset.no;
+          if (specsEl && btn.dataset.specs) specsEl.textContent = btn.dataset.specs;
+          if (titleEl && btn.dataset.title) titleEl.textContent = btn.dataset.title;
+          img.classList.remove('is-fading');
+        }, 120);
+      };
+
+      thumbs.forEach((btn, i) => {
+        btn.addEventListener('click', () => select(i));
+        btn.addEventListener('mouseenter', () => select(i));
+        btn.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight') { e.preventDefault(); const n = (i + 1) % thumbs.length; select(n); thumbs[n].focus(); }
+          if (e.key === 'ArrowLeft') { e.preventDefault(); const n = (i - 1 + thumbs.length) % thumbs.length; select(n); thumbs[n].focus(); }
+        });
+      });
+    };
+    initHeroStage();
+    document.addEventListener('astro:page-load', initHeroStage);
+  </script>
 </BaseLayout>

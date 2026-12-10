@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, isVisible, sortByDate, vtName } from '../../utils/format';
+import { formatDate, isVisible, readingStats, sortByDate, vtName } from '../../utils/format';
 
 const base = import.meta.env.BASE_URL;
 const notes = sortByDate(await getCollection('notes', isVisible));
@@ -10,24 +10,43 @@ const notes = sortByDate(await getCollection('notes', isVisible));
 <BaseLayout title="笔记">
   <div class="container page">
     <h1 class="page-title" style="view-transition-name: origin-title">笔记</h1>
-    <ul class="list">
-      {notes.map((n) => (
-        <li>
-          <div class="row">
-            <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
-            <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
-          </div>
-          {n.data.description && <p class="desc">{n.data.description}</p>}
-          {n.data.tags.length > 0 && (
-            <div class="tags">{n.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-          )}
-        </li>
-      ))}
+    <ul class="list" data-preview-list="notes-index-preview">
+      {notes.map((n, i) => {
+        const stat = readingStats(n.body);
+        const no = String(i + 1).padStart(2, '0');
+        const meta = `${formatDate(n.data.date)} · ${stat.words} 字 · 约 ${stat.minutes} 分钟`;
+        return (
+          <li data-pv-no={no} data-pv-title={n.data.title} data-pv-desc={n.data.description ?? ''} data-pv-meta={meta}>
+            <div class="row">
+              <div class="row-main">
+                <span class="row-no" aria-hidden="true">{no}</span>
+                <a class="row-title" href={`${base}notes/${n.id}/`} style={`view-transition-name: note-${vtName(n.id)}`}>{n.data.title}</a>
+              </div>
+              <div class="row-meta">
+                <span>{stat.minutes} min</span>
+                <time datetime={n.data.date.toISOString()} style={`view-transition-name: note-${vtName(n.id)}-date`}>{formatDate(n.data.date)}</time>
+              </div>
+            </div>
+            {n.data.description && <p class="desc">{n.data.description}</p>}
+            {n.data.tags.length > 0 && (
+              <div class="tags">{n.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+            )}
+          </li>
+        );
+      })}
       {notes.length === 0 && <li class="empty">还没有笔记。</li>}
     </ul>
-    <aside class="section-aside">
+    <aside class="section-aside" id="notes-index-preview">
       <span class="count">{String(notes.length).padStart(2, '0')}</span>
       <span class="count-label">条笔记 · 按时间倒序</span>
+      {notes[0] && (
+        <div class="aside-preview">
+          <p class="aside-preview-kicker" data-pv-kicker>ENTRY 01</p>
+          <p class="aside-preview-title" data-pv-title>{notes[0].data.title}</p>
+          <p class="aside-preview-desc" data-pv-desc>{notes[0].data.description ?? '点击阅读笔记正文。'}</p>
+          <p class="aside-preview-meta" data-pv-meta>{formatDate(notes[0].data.date)} · {readingStats(notes[0].body).words} 字 · 约 {readingStats(notes[0].body).minutes} 分钟</p>
+        </div>
+      )}
     </aside>
   </div>
 </BaseLayout>

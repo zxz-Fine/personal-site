@@ -43,8 +43,8 @@
   --plate-ink: #f3e8e1;
   --plate-gold: #d5c594;
 
-  --font-display: 'Instrument Serif', 'Songti SC', 'STSong', 'Noto Serif CJK SC',
-    'Source Han Serif SC', SimSun, Georgia, serif;
+  --font-display: 'Instrument Serif', 'Noto Serif SC', 'Songti SC', 'STSong', 'Source Han Serif SC',
+    'Noto Serif CJK SC', SimSun, Georgia, serif;
   --font-body: 'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --font-plate: 'Koulen', var(--font-body);
