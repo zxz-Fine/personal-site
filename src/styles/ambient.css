@@ -1,0 +1,111 @@
+/* ---------- paper & darkroom ambient light (zero-repaint compositor layers) ---------- */
+.ambient-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+/* 浅色模式：右上角午后暖阳光晕与柔和斜光（纯渐变，零 filter: blur） */
+.ambient-sun {
+  position: absolute;
+  top: -12%;
+  right: -8%;
+  width: min(64vw, 820px);
+  height: min(68vh, 680px);
+  background:
+    radial-gradient(circle at 72% 28%, rgba(255, 226, 158, .36) 0%, rgba(242, 198, 120, .14) 38%, transparent 72%),
+    linear-gradient(196deg, rgba(255, 240, 200, .16) 0%, rgba(255, 232, 180, .06) 36%, transparent 66%);
+  opacity: 1;
+  transition: opacity 500ms ease;
+}
+
+/* 紧凑角标枝叶投影：柔焦预烘焙在静态 SVG 图像中，浏览器只光栅化一次，零实时模糊开销 */
+.ambient-leaf {
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: contain;
+  opacity: 1;
+  will-change: transform;
+  transition: opacity 500ms ease;
+}
+
+.ambient-leaf--tl {
+  top: -32px;
+  left: -32px;
+  width: min(44vw, 560px);
+  height: min(56vh, 520px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 520'%3E%3Cdefs%3E%3Cfilter id='b1' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='8'/%3E%3C/filter%3E%3Cfilter id='b2' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='15'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='%233a3328' opacity='.095' filter='url(%23b2)'%3E%3Cellipse cx='120' cy='100' rx='88' ry='26' transform='rotate(-22 120 100)'/%3E%3Cellipse cx='220' cy='190' rx='92' ry='26' transform='rotate(24 220 190)'/%3E%3Cellipse cx='330' cy='280' rx='84' ry='24' transform='rotate(-14 330 280)'/%3E%3C/g%3E%3Cg fill='%233a3328' opacity='.145' filter='url(%23b1)'%3E%3Cpath d='M-10 10 C110 95 205 205 320 345 M135 125 C220 120 305 145 385 195 M85 160 C75 260 110 355 175 445' fill='none' stroke='%233a3328' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M55 62 C100 25 160 28 196 56 C152 80 96 84 55 62 Z'/%3E%3Cpath d='M130 120 C175 80 240 78 282 104 C234 132 176 140 130 120 Z'/%3E%3Cpath d='M224 134 C278 112 340 126 380 164 C324 176 268 166 224 134 Z'/%3E%3Cpath d='M180 202 C238 192 296 220 330 264 C272 264 216 244 180 202 Z'/%3E%3Cpath d='M102 218 C142 256 156 316 142 368 C106 322 90 268 102 218 Z'/%3E%3Cpath d='M122 334 C170 354 206 402 216 456 C168 430 132 386 122 334 Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.ambient-leaf--br {
+  right: -32px;
+  bottom: -32px;
+  width: min(40vw, 520px);
+  height: min(50vh, 460px);
+  background-position: right bottom;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 460'%3E%3Cdefs%3E%3Cfilter id='b1' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='8'/%3E%3C/filter%3E%3Cfilter id='b2' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='15'/%3E%3C/filter%3E%3C/defs%3E%3Cg fill='%233a3328' opacity='.095' filter='url(%23b2)'%3E%3Cellipse cx='400' cy='110' rx='90' ry='26' transform='rotate(18 400 110)'/%3E%3Cellipse cx='300' cy='210' rx='86' ry='24' transform='rotate(-22 300 210)'/%3E%3Cellipse cx='200' cy='320' rx='82' ry='24' transform='rotate(14 200 320)'/%3E%3C/g%3E%3Cg fill='%233a3328' opacity='.145' filter='url(%23b1)'%3E%3Cpath d='M530 70 C410 145 305 245 185 430 M395 165 C305 158 215 180 135 228' fill='none' stroke='%233a3328' stroke-width='4.5' stroke-linecap='round'/%3E%3Cpath d='M470 98 C416 74 356 86 314 122 C368 136 428 128 470 98 Z'/%3E%3Cpath d='M392 168 C334 136 268 144 222 178 C276 198 340 196 392 168 Z'/%3E%3Cpath d='M298 196 C240 186 182 210 140 254 C198 256 258 236 298 196 Z'/%3E%3Cpath d='M352 245 C300 268 262 316 248 372 C300 348 342 300 352 245 Z'/%3E%3Cpath d='M270 318 C212 324 162 358 128 406 C186 398 238 368 270 318 Z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* 深色模式：暗房安全灯微红光晕（静止渐变，仅切主题时淡入淡出） */
+.ambient-darkroom {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(circle 620px at 86% 12%, rgba(217, 112, 95, .14) 0%, rgba(143, 27, 27, .055) 44%, transparent 74%),
+    radial-gradient(circle 480px at 14% 88%, rgba(213, 197, 148, .05) 0%, transparent 70%);
+  transition: opacity 500ms ease;
+}
+
+/* 鼠标随动柔和光斑：固定 520px 尺寸图层，仅走 transform 位移（零重绘） */
+.ambient-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 520px;
+  margin: -260px 0 0 -260px;
+  border-radius: 50%;
+  opacity: 0;
+  will-change: transform;
+  background: radial-gradient(
+    circle,
+    rgba(255, 249, 232, .44) 0%,
+    rgba(255, 242, 206, .14) 44%,
+    rgba(255, 242, 206, 0) 72%
+  );
+  transition: opacity 360ms ease;
+}
+.ambient-cursor.is-active { opacity: 1; }
+
+[data-color-mode='dark'] .ambient-sun,
+[data-color-mode='dark'] .ambient-leaf {
+  opacity: 0;
+}
+[data-color-mode='dark'] .ambient-darkroom {
+  opacity: 1;
+}
+[data-color-mode='dark'] .ambient-cursor {
+  background: radial-gradient(
+    circle,
+    rgba(217, 112, 95, .11) 0%,
+    rgba(143, 27, 27, .04) 44%,
+    rgba(143, 27, 27, 0) 72%
+  );
+}
+
+@media (max-width: 640px) {
+  .ambient-leaf { opacity: .75; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ambient-cursor { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-leaf { will-change: auto; transform: none !important; }
+  .ambient-cursor { display: none; }
+}

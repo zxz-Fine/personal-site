@@ -92,7 +92,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-main { flex: 1 0 auto; }
+main { flex: 1 0 auto; position: relative; z-index: 1; }
 
 /* 站内导航等待时的进度提示 */
 body.is-navigating::before {
@@ -1239,6 +1239,8 @@ body.search-open { overflow: hidden; }
 
 /* ---------- footer ---------- */
 .site-footer {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
   border-top: 1px solid var(--rule);
   padding: 32px 0 20px;

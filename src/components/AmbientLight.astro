@@ -1,0 +1,13 @@
+---
+// 零重绘、纯 GPU 合成层环境光影：
+// 枝叶投影预烘焙在紧凑角标静态 SVG 中（只光栅化一次，零实时 CSS blur）；
+// 鼠标光斑为固定尺寸图层，仅通过 transform 位移，避免每帧全屏重绘。
+---
+
+<div class="ambient-scene" id="ambient-scene" aria-hidden="true" transition:persist="ambient-light">
+  <div class="ambient-sun"></div>
+  <div class="ambient-leaf ambient-leaf--tl" id="ambient-leaf-tl"></div>
+  <div class="ambient-leaf ambient-leaf--br" id="ambient-leaf-br"></div>
+  <div class="ambient-darkroom"></div>
+  <div class="ambient-cursor" id="ambient-cursor"></div>
+</div>

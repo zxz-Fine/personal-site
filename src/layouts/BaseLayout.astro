@@ -1,6 +1,8 @@
 ---
 import '../styles/global.css';
+import '../styles/ambient.css';
 import { ClientRouter } from 'astro:transitions';
+import AmbientLight from '../components/AmbientLight.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteSearch from '../components/SiteSearch.astro';
@@ -43,6 +45,7 @@ const base = import.meta.env.BASE_URL;
     </script>
   </head>
   <body>
+    <AmbientLight />
     <SiteHeader />
     <main data-pagefind-body><slot /></main>
     <SiteFooter />
@@ -219,6 +222,59 @@ const base = import.meta.env.BASE_URL;
       };
       addCopyButtons();
       document.addEventListener('astro:page-load', addCopyButtons);
+
+      // 纸面光影与鼠标微视差：直接更新独立合成层 transform，零重绘零样式级联，静止后自动停帧
+      const leafTl = document.getElementById('ambient-leaf-tl');
+      const leafBr = document.getElementById('ambient-leaf-br');
+      const cursorGlow = document.getElementById('ambient-cursor');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const coarsePointer = window.matchMedia('(pointer: coarse)');
+      if ((leafTl || leafBr || cursorGlow) && !reducedMotion.matches && !coarsePointer.matches) {
+        let tx = 0, ty = 0, mx = 0, my = 0;
+        let tcx = window.innerWidth * 0.72, tcy = window.innerHeight * 0.2;
+        let cx = tcx, cy = tcy;
+        let rafId = 0;
+        const step = () => {
+          rafId = 0;
+          mx += (tx - mx) * 0.08;
+          my += (ty - my) * 0.08;
+          cx += (tcx - cx) * 0.1;
+          cy += (tcy - cy) * 0.1;
+          if (leafTl) {
+            leafTl.style.transform = `translate3d(${(-mx * 18).toFixed(1)}px, ${(-my * 12).toFixed(1)}px, 0) rotate(${(mx * 0.9).toFixed(2)}deg)`;
+          }
+          if (leafBr) {
+            leafBr.style.transform = `translate3d(${(-mx * 14).toFixed(1)}px, ${(-my * 10).toFixed(1)}px, 0) rotate(${(-mx * 0.7).toFixed(2)}deg)`;
+          }
+          if (cursorGlow) {
+            cursorGlow.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+          }
+          const settled =
+            Math.abs(tx - mx) < 0.001 &&
+            Math.abs(ty - my) < 0.001 &&
+            Math.abs(tcx - cx) < 0.5 &&
+            Math.abs(tcy - cy) < 0.5;
+          if (!settled && !document.hidden) rafId = window.requestAnimationFrame(step);
+        };
+        const wake = () => { if (!rafId && !document.hidden) rafId = window.requestAnimationFrame(step); };
+        window.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+          const w = window.innerWidth || 1;
+          const h = window.innerHeight || 1;
+          tx = (e.clientX / w - 0.5) * 2;
+          ty = (e.clientY / h - 0.5) * 2;
+          tcx = e.clientX;
+          tcy = e.clientY;
+          cursorGlow?.classList.add('is-active');
+          wake();
+        }, { passive: true });
+        document.documentElement.addEventListener('pointerleave', () => {
+          tx = 0;
+          ty = 0;
+          cursorGlow?.classList.remove('is-active');
+          wake();
+        });
+      }
     </script>
   </body>
 </html>
