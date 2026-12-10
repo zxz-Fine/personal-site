@@ -7,15 +7,17 @@
 //   包内坐标是 WGS84，站点边界与高德是 GCJ02，必须先转换。
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readdir, readFile, mkdir, writeFile, rm, access } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdtemp, readFile, mkdir, writeFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+
+sharp.cache(false);
 
 const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'public', 'footprints', 'data');
 const PHOTOS = path.join(ROOT, 'public', 'footprints', 'photos');
+const LOCAL_TMP = path.join(ROOT, '.local-imports');
 
 // ---- WGS84 -> GCJ02（与 App 完全一致）----
 const PI = Math.PI;
@@ -102,6 +104,9 @@ const parseGpx = (xml) => {
 };
 
 const readJson = async (dir, name) => JSON.parse(await readFile(path.join(dir, name), 'utf8'));
+const readJsonOpt = async (dir, name, fallback) => {
+  try { return JSON.parse(await readFile(path.join(dir, name), 'utf8')); } catch { return fallback; }
+};
 const pad = (n) => String(n).padStart(2, '0');
 
 // ---- 公开示例：合成数据，不含任何真实个人轨迹/照片，但使用真实城市街区坐标以便街道级预览 ----
@@ -226,12 +231,12 @@ const buildSample = () => {
 
 // ---- 真实数据：本地私有构建使用 ----
 const buildReal = async (srcDir) => {
-  const manifest = await readJson(srcDir, 'manifest.json');
-  const plans = await readJson(srcDir, 'plans.json');
-  const journeysRaw = await readJson(srcDir, 'journeys.json');
-  const recordsRaw = await readJson(srcDir, 'records.json');
-  const photosRaw = await readJson(srcDir, 'photos.json');
-  const gpx = await readFile(path.join(srcDir, 'tracks.gpx'), 'utf8');
+  const manifest = await readJsonOpt(srcDir, 'manifest.json', { deviceId: 'unknown', exportType: 'trip', exportedAt: new Date().toISOString() });
+  const plans = await readJsonOpt(srcDir, 'plans.json', []);
+  const journeysRaw = await readJsonOpt(srcDir, 'journeys.json', []);
+  const recordsRaw = await readJsonOpt(srcDir, 'records.json', []);
+  const photosRaw = await readJsonOpt(srcDir, 'photos.json', []);
+  const gpx = await readFile(path.join(srcDir, 'tracks.gpx'), 'utf8').catch(() => '');
   const tracks = parseGpx(gpx);
 
   const planTitle = new Map(plans.map((p) => [p.id, p.title]));
@@ -250,7 +255,8 @@ const buildReal = async (srcDir) => {
       const name = `${r.id}-${path.basename(file, path.extname(file))}.webp`;
       const source = path.join(srcDir, file);
       try {
-        await sharp(source).rotate().resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72 }).toFile(path.join(PHOTOS, name));
+        const buf = await readFile(source);
+        await sharp(buf).rotate().resize({ width: 1100, withoutEnlargement: true }).webp({ quality: 72 }).toFile(path.join(PHOTOS, name));
         photos.push(`photos/${name}`);
       } catch (err) {
         console.error(`图片处理失败 ${source}: ${err.message}`);
@@ -290,31 +296,55 @@ const buildReal = async (srcDir) => {
     };
   });
 
+  return {
+    exportType: manifest.exportType || 'trip',
+    payload: {
+      schemaVersion: 2,
+      coordinateSystem: 'GCJ02',
+      sourceNote: `来自 ${manifest.deviceId} 的 ${manifest.exportType || 'trip'} 导出，导出时间 ${manifest.exportedAt}`,
+      privacy: 'private-local-only',
+      title: '足迹',
+      subtitle: '山川与街巷的空间归档',
+      intro: '',
+      provinces: rollupProvinces(records),
+      records,
+      journeys,
+    },
+  };
+};
+
+const rollupProvinces = (records) => {
   const provinces = [];
-  for (const [name, items] of Map.groupBy(records, (r) => r.province)) {
+  for (const [name, items] of Map.groupBy(records, (r) => r.province || '未知')) {
     const dates = items.map((r) => String(r.date || '').slice(0, 10)).filter(Boolean).sort();
     provinces.push({
       name,
       count: items.length,
-      cityCount: new Set(items.map((r) => r.city)).size,
+      cityCount: new Set(items.map((r) => r.city).filter(Boolean)).size,
       firstDate: dates[0] ?? '',
       lastDate: dates.at(-1) ?? '',
       cities: [...new Set(items.map((r) => r.city).filter(Boolean))],
-      cover: items.find((r) => r.photos.length)?.photos[0] ?? '',
+      cover: items.find((r) => r.photos?.length)?.photos[0] ?? '',
       summary: '',
       source: 'real',
     });
   }
+  return provinces;
+};
+
+const mergeRealPayload = (existing, incoming) => {
+  const recMap = new Map((existing.records ?? []).map((r) => [r.id, r]));
+  for (const r of incoming.records ?? []) recMap.set(r.id, r);
+  const records = [...recMap.values()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+  const jMap = new Map((existing.journeys ?? []).map((j) => [j.id, j]));
+  for (const j of incoming.journeys ?? []) jMap.set(j.id, j);
+  const journeys = [...jMap.values()].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
   return {
-    schemaVersion: 2,
-    coordinateSystem: 'GCJ02',
-    sourceNote: `来自 ${manifest.deviceId} 的 ${manifest.exportType} 导出，导出时间 ${manifest.exportedAt}`,
-    privacy: 'private-local-only',
-    title: '足迹',
-    subtitle: '山川与街巷的空间归档',
-    intro: '',
-    provinces,
+    ...existing,
+    ...incoming,
+    provinces: rollupProvinces(records),
     records,
     journeys,
   };
@@ -332,24 +362,41 @@ async function main() {
   }
   const [input, ...flags] = args;
   if (!input) {
-    console.error('用法：node scripts/import-xjpack.mjs <file.xjpack> [--real] | --sample');
+    console.error('用法：node scripts/import-xjpack.mjs <file.xjpack> [--real] [--replace] | --sample');
     process.exitCode = 1;
     return;
   }
   const real = flags.includes('--real');
-  const tmp = await mkdtemp(path.join(tmpdir(), 'xjpack-'));
+  const replace = flags.includes('--replace');
+  await mkdir(LOCAL_TMP, { recursive: true });
+  const tmp = await mkdtemp(path.join(LOCAL_TMP, '.tmp-xjpack-'));
   try {
     await run('tar', ['-xf', path.resolve(input), '-C', tmp]);
     await mkdir(OUT, { recursive: true });
     await mkdir(PHOTOS, { recursive: true });
-    const data = real ? await buildReal(tmp) : buildSample();
     const target = path.join(OUT, real ? 'footprints.real.json' : 'footprints.json');
+    let data;
+    let modeNote = '';
+    if (real) {
+      const { exportType, payload } = await buildReal(tmp);
+      const shouldMerge = !replace && exportType !== 'full';
+      const existing = shouldMerge ? await readJsonOpt(OUT, 'footprints.real.json', null) : null;
+      if (existing) {
+        data = mergeRealPayload(existing, payload);
+        modeNote = `（单行程 ${exportType} 已增量合并：本次 ${payload.records.length} 记录 / ${payload.journeys.length} 旅迹）`;
+      } else {
+        data = payload;
+        modeNote = `（${exportType === 'full' ? '全量覆盖' : `单行程 ${exportType} 首次导入`}）`;
+      }
+    } else {
+      data = buildSample();
+    }
     await writeFile(target, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-    console.log(`生成 ${path.relative(ROOT, target)}：${data.provinces.length} 省 / ${data.records.length} 记录 / ${data.journeys.length} 旅迹`);
+    console.log(`生成 ${path.relative(ROOT, target)}${modeNote}：共 ${data.provinces.length} 省 / ${data.records.length} 记录 / ${data.journeys.length} 旅迹`);
     if (!real) console.log('公开示例为合成数据，不含真实位置与个人照片。');
     else console.log('真实数据仅供本地构建，请勿提交 public/footprints/photos/ 与 footprints.real.json。');
   } finally {
-    await rm(tmp, { recursive: true, force: true });
+    await rm(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 }).catch(() => {});
   }
 }
 

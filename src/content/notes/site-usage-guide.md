@@ -345,7 +345,11 @@ export const SITE = {
 数据来自手机行迹 App 导出的 `.xjpack` 包（本质是一个 ZIP，含 `manifest.json`、`records.json`、`photos.json`、`journeys.json`、`plans.json`、`tracks.gpx` 和 `media/`）。常用命令：
 
 ```bash
-# 1. 导入真实行迹包（写入本地私有文件，已被 Git 忽略，构建时自动优先读取）
+# 方式一（推荐）：双击项目根目录的「导入足迹.bat」或运行下方命令
+# 自动启动局域网接收服务并弹出二维码，同 Wi-Fi 下手机扫码上传 .xjpack 后自动解包导入
+npm run footprints:receive
+
+# 方式二：手动命令行导入本地已拷贝的 .xjpack（写入本地私有文件，已被 Git 忽略）
 node scripts/import-xjpack.mjs <导出的.xjpack> --real
 
 # 2. 重新生成公开脱敏示例数据（直接写回 public/footprints/data/footprints.json，可安全提交）

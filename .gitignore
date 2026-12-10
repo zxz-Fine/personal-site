@@ -11,3 +11,4 @@ src/images/raw/*
 public/footprints/data/footprints.real.json
 public/footprints/photos/*
 !public/footprints/photos/sample-*.svg
+.local-imports/
