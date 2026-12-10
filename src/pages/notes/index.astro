@@ -5,18 +5,27 @@ import { formatDate, isVisible, readingStats, sortByDate, vtName } from '../../u
 
 const base = import.meta.env.BASE_URL;
 const notes = sortByDate(await getCollection('notes', isVisible));
+const allTags = Array.from(new Set(notes.flatMap((n) => n.data.tags)));
 ---
 
 <BaseLayout title="笔记">
   <div class="container page">
     <h1 class="page-title" style="view-transition-name: origin-title">笔记</h1>
-    <ul class="list" data-preview-list="notes-index-preview">
+    {allTags.length > 1 && (
+      <div class="tag-filter" role="tablist" aria-label="按标签筛选笔记" data-tag-filter="notes-list" data-count-target="notes-count">
+        <button type="button" class="tag-filter-btn is-active" role="tab" aria-selected="true" data-tag="">全部</button>
+        {allTags.map((t) => (
+          <button type="button" class="tag-filter-btn" role="tab" aria-selected="false" data-tag={t}>{t}</button>
+        ))}
+      </div>
+    )}
+    <ul class="list" id="notes-list" data-preview-list="notes-index-preview">
       {notes.map((n, i) => {
         const stat = readingStats(n.body);
         const no = String(i + 1).padStart(2, '0');
         const meta = `${formatDate(n.data.date)} · ${stat.words} 字 · 约 ${stat.minutes} 分钟`;
         return (
-          <li data-pv-no={no} data-pv-title={n.data.title} data-pv-desc={n.data.description ?? ''} data-pv-meta={meta}>
+          <li data-tags={n.data.tags.join(',')} data-pv-no={no} data-pv-title={n.data.title} data-pv-desc={n.data.description ?? ''} data-pv-meta={meta}>
             <div class="row">
               <div class="row-main">
                 <span class="row-no" aria-hidden="true">{no}</span>
@@ -37,7 +46,7 @@ const notes = sortByDate(await getCollection('notes', isVisible));
       {notes.length === 0 && <li class="empty">还没有笔记。</li>}
     </ul>
     <aside class="section-aside" id="notes-index-preview">
-      <span class="count">{String(notes.length).padStart(2, '0')}</span>
+      <span class="count" id="notes-count">{String(notes.length).padStart(2, '0')}</span>
       <span class="count-label">条笔记 · 按时间倒序</span>
       {notes[0] && (
         <div class="aside-preview">

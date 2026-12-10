@@ -1,42 +1,79 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, isVisible, vtName } from '../../utils/format';
+import { formatDate, isVisible, readingStats, sortByDate, vtName } from '../../utils/format';
 
 export async function getStaticPaths() {
-  const notes = await getCollection('notes', isVisible);
-  return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
+  const notes = sortByDate(await getCollection('notes', isVisible));
+  return notes.map((note, idx) => ({
+    params: { slug: note.id },
+    props: {
+      note,
+      prev: notes[idx + 1] ?? null,
+      next: notes[idx - 1] ?? null,
+    },
+  }));
 }
 
-const { note } = Astro.props;
+const { note, prev, next } = Astro.props;
 const { Content, headings } = await render(note);
+const stat = readingStats(note.body);
 const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title={note.data.title} description={note.data.description}>
   <div class:list={['container', 'page', 'page--article', { 'has-toc': headings.length > 0 }]}>
-  <article class="article">
-    <div class="article-head">
-      <h1 style={`view-transition-name: note-${vtName(note.id)}`}>{note.data.title}</h1>
-      <time datetime={note.data.date.toISOString()} style={`view-transition-name: note-${vtName(note.id)}-date`}>{formatDate(note.data.date)}</time>
-      {note.data.tags.length > 0 && (
-        <div class="tags">{note.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+    <article class="article">
+      <div class="article-head">
+        <div class="article-kicker">
+          <span>FIELD NOTE</span>
+          <time datetime={note.data.date.toISOString()} style={`view-transition-name: note-${vtName(note.id)}-date`}>{formatDate(note.data.date)}</time>
+          <span>{stat.words} 字 · 约 {stat.minutes} 分钟</span>
+        </div>
+        <h1 style={`view-transition-name: note-${vtName(note.id)}`}>{note.data.title}</h1>
+        {note.data.description && <p class="article-deck">{note.data.description}</p>}
+        {note.data.tags.length > 0 && (
+          <div class="tags">{note.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+        )}
+      </div>
+      <div class="prose"><Content /></div>
+
+      {(prev || next) && (
+        <nav class="article-pager" aria-label="上下篇笔记">
+          {next ? (
+            <a class="pager-item pager-item--prev" href={`${base}notes/${next.id}/`}>
+              <span class="pager-label">← 较新一条</span>
+              <span class="pager-title">{next.data.title}</span>
+            </a>
+          ) : <span />}
+          {prev ? (
+            <a class="pager-item pager-item--next" href={`${base}notes/${prev.id}/`}>
+              <span class="pager-label">较早一条 →</span>
+              <span class="pager-title">{prev.data.title}</span>
+            </a>
+          ) : <span />}
+        </nav>
       )}
-    </div>
-    <div class="prose"><Content /></div>
-  </article>
-  {headings.length > 0 && (
-    <aside class="article-aside" aria-label="本文目录">
-      <p class="aside-label">本文</p>
-      <nav class="toc">
-        <ul>
-          {headings.map((h) => (
-            <li class:list={`toc-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-  )}
-  <a class="back" href={`${base}notes/`} style="view-transition-name: origin-title">← 返回笔记</a>
+    </article>
+
+    {headings.length > 0 && (
+      <aside class="article-aside" aria-label="本文目录" data-toc-aside>
+        <div class="aside-head">
+          <p class="aside-label">本文</p>
+          <span class="aside-progress-num" data-read-pct>0%</span>
+        </div>
+        <div class="aside-progress-track" aria-hidden="true">
+          <span class="aside-progress-bar" data-read-bar></span>
+        </div>
+        <nav class="toc">
+          <ul>
+            {headings.map((h) => (
+              <li class:list={`toc-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    )}
+    <a class="back" href={`${base}notes/`} style="view-transition-name: origin-title">← 返回笔记</a>
   </div>
 </BaseLayout>

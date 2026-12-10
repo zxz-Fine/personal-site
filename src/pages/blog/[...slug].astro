@@ -1,42 +1,79 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { formatDate, isVisible, vtName } from '../../utils/format';
+import { formatDate, isVisible, readingStats, sortByDate, vtName } from '../../utils/format';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('posts', isVisible);
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  const posts = sortByDate(await getCollection('posts', isVisible));
+  return posts.map((post, idx) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prev: posts[idx + 1] ?? null,
+      next: posts[idx - 1] ?? null,
+    },
+  }));
 }
 
-const { post } = Astro.props;
+const { post, prev, next } = Astro.props;
 const { Content, headings } = await render(post);
+const stat = readingStats(post.body);
 const base = import.meta.env.BASE_URL;
 ---
 
 <BaseLayout title={post.data.title} description={post.data.description}>
   <div class:list={['container', 'page', 'page--article', { 'has-toc': headings.length > 0 }]}>
-  <article class="article">
-    <div class="article-head">
-      <h1 style={`view-transition-name: post-${vtName(post.id)}`}>{post.data.title}</h1>
-      <time datetime={post.data.date.toISOString()} style={`view-transition-name: post-${vtName(post.id)}-date`}>{formatDate(post.data.date)}</time>
-      {post.data.tags.length > 0 && (
-        <div class="tags">{post.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+    <article class="article">
+      <div class="article-head">
+        <div class="article-kicker">
+          <span>ESSAY</span>
+          <time datetime={post.data.date.toISOString()} style={`view-transition-name: post-${vtName(post.id)}-date`}>{formatDate(post.data.date)}</time>
+          <span>{stat.words} 字 · 约 {stat.minutes} 分钟</span>
+        </div>
+        <h1 style={`view-transition-name: post-${vtName(post.id)}`}>{post.data.title}</h1>
+        {post.data.description && <p class="article-deck">{post.data.description}</p>}
+        {post.data.tags.length > 0 && (
+          <div class="tags">{post.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+        )}
+      </div>
+      <div class="prose"><Content /></div>
+
+      {(prev || next) && (
+        <nav class="article-pager" aria-label="上下篇文章">
+          {next ? (
+            <a class="pager-item pager-item--prev" href={`${base}blog/${next.id}/`}>
+              <span class="pager-label">← 较新一篇</span>
+              <span class="pager-title">{next.data.title}</span>
+            </a>
+          ) : <span />}
+          {prev ? (
+            <a class="pager-item pager-item--next" href={`${base}blog/${prev.id}/`}>
+              <span class="pager-label">较早一篇 →</span>
+              <span class="pager-title">{prev.data.title}</span>
+            </a>
+          ) : <span />}
+        </nav>
       )}
-    </div>
-    <div class="prose"><Content /></div>
-  </article>
-  {headings.length > 0 && (
-    <aside class="article-aside" aria-label="本文目录">
-      <p class="aside-label">本文</p>
-      <nav class="toc">
-        <ul>
-          {headings.map((h) => (
-            <li class:list={`toc-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
-          ))}
-        </ul>
-      </nav>
-    </aside>
-  )}
-  <a class="back" href={`${base}blog/`} style="view-transition-name: origin-title">← 返回博客</a>
+    </article>
+
+    {headings.length > 0 && (
+      <aside class="article-aside" aria-label="本文目录" data-toc-aside>
+        <div class="aside-head">
+          <p class="aside-label">本文</p>
+          <span class="aside-progress-num" data-read-pct>0%</span>
+        </div>
+        <div class="aside-progress-track" aria-hidden="true">
+          <span class="aside-progress-bar" data-read-bar></span>
+        </div>
+        <nav class="toc">
+          <ul>
+            {headings.map((h) => (
+              <li class:list={`toc-${h.depth}`}><a href={`#${h.slug}`}>{h.text}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+    )}
+    <a class="back" href={`${base}blog/`} style="view-transition-name: origin-title">← 返回博客</a>
   </div>
 </BaseLayout>

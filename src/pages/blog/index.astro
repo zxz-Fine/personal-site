@@ -5,18 +5,27 @@ import { formatDate, isVisible, readingStats, sortByDate, vtName } from '../../u
 
 const base = import.meta.env.BASE_URL;
 const posts = sortByDate(await getCollection('posts', isVisible));
+const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
 ---
 
 <BaseLayout title="博客">
   <div class="container page">
     <h1 class="page-title" style="view-transition-name: origin-title">博客 / 日常</h1>
-    <ul class="list" data-preview-list="blog-index-preview">
+    {allTags.length > 1 && (
+      <div class="tag-filter" role="tablist" aria-label="按标签筛选文章" data-tag-filter="blog-list" data-count-target="blog-count">
+        <button type="button" class="tag-filter-btn is-active" role="tab" aria-selected="true" data-tag="">全部</button>
+        {allTags.map((t) => (
+          <button type="button" class="tag-filter-btn" role="tab" aria-selected="false" data-tag={t}>{t}</button>
+        ))}
+      </div>
+    )}
+    <ul class="list" id="blog-list" data-preview-list="blog-index-preview">
       {posts.map((p, i) => {
         const stat = readingStats(p.body);
         const no = String(i + 1).padStart(2, '0');
         const meta = `${formatDate(p.data.date)} · ${stat.words} 字 · 约 ${stat.minutes} 分钟`;
         return (
-          <li data-pv-no={no} data-pv-title={p.data.title} data-pv-desc={p.data.description ?? ''} data-pv-meta={meta}>
+          <li data-tags={p.data.tags.join(',')} data-pv-no={no} data-pv-title={p.data.title} data-pv-desc={p.data.description ?? ''} data-pv-meta={meta}>
             <div class="row">
               <div class="row-main">
                 <span class="row-no" aria-hidden="true">{no}</span>
@@ -37,7 +46,7 @@ const posts = sortByDate(await getCollection('posts', isVisible));
       {posts.length === 0 && <li class="empty">还没有文章。</li>}
     </ul>
     <aside class="section-aside" id="blog-index-preview">
-      <span class="count">{String(posts.length).padStart(2, '0')}</span>
+      <span class="count" id="blog-count">{String(posts.length).padStart(2, '0')}</span>
       <span class="count-label">篇文章 · 按时间倒序</span>
       {posts[0] && (
         <div class="aside-preview">

@@ -253,6 +253,87 @@ const base = import.meta.env.BASE_URL;
       bindEditorialPreviews();
       document.addEventListener('astro:page-load', bindEditorialPreviews);
 
+      // 详情页目录实时阅读高亮（Scroll-Spy）与纯 transform 阅读进度条
+      let stopReadingSync: (() => void) | null = null;
+      const bindArticleReading = () => {
+        stopReadingSync?.();
+        stopReadingSync = null;
+        const aside = document.querySelector<HTMLElement>('[data-toc-aside]');
+        const article = document.querySelector<HTMLElement>('.article');
+        if (!aside || !article) return;
+        const pctEl = aside.querySelector<HTMLElement>('[data-read-pct]');
+        const barEl = aside.querySelector<HTMLElement>('[data-read-bar]');
+        const links = Array.from(aside.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'));
+        const pairs = links
+          .map((link) => {
+            const id = decodeURIComponent(link.getAttribute('href')?.slice(1) ?? '');
+            const heading = id ? document.getElementById(id) : null;
+            return heading ? { link, heading } : null;
+          })
+          .filter((x): x is { link: HTMLAnchorElement; heading: HTMLElement } => Boolean(x));
+
+        let raf = 0;
+        const update = () => {
+          raf = 0;
+          const rect = article.getBoundingClientRect();
+          const total = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
+          const progress = Math.min(1, Math.max(0, -rect.top / total));
+          if (barEl) barEl.style.transform = `scaleX(${progress.toFixed(4)})`;
+          if (pctEl) pctEl.textContent = `${Math.round(progress * 100)}%`;
+
+          let current = pairs[0]?.link ?? null;
+          for (const p of pairs) {
+            if (p.heading.getBoundingClientRect().top <= 130) current = p.link;
+            else break;
+          }
+          links.forEach((a) => a.classList.toggle('is-active', a === current));
+        };
+        const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(update); };
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        stopReadingSync = () => {
+          if (raf) window.cancelAnimationFrame(raf);
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+        };
+      };
+      bindArticleReading();
+      document.addEventListener('astro:page-load', bindArticleReading);
+
+      // 博客/笔记列表页轻量标签筛选
+      const bindTagFilters = () => {
+        document.querySelectorAll<HTMLElement>('[data-tag-filter]').forEach((bar) => {
+          if (bar.dataset.bound === '1') return;
+          bar.dataset.bound = '1';
+          const list = document.getElementById(bar.dataset.tagFilter ?? '');
+          const countEl = document.getElementById(bar.dataset.countTarget ?? '');
+          if (!list) return;
+          const rows = Array.from(list.querySelectorAll<HTMLElement>('li[data-tags]'));
+          const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>('.tag-filter-btn'));
+          btns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const tag = btn.dataset.tag ?? '';
+              btns.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle('is-active', active);
+                b.setAttribute('aria-selected', String(active));
+              });
+              let visible = 0;
+              rows.forEach((row) => {
+                const tags = (row.dataset.tags ?? '').split(',').filter(Boolean);
+                const match = !tag || tags.includes(tag);
+                row.hidden = !match;
+                if (match) visible += 1;
+              });
+              if (countEl) countEl.textContent = String(visible).padStart(2, '0');
+            });
+          });
+        });
+      };
+      bindTagFilters();
+      document.addEventListener('astro:page-load', bindTagFilters);
+
       // 纸面光影与鼠标微视差：直接更新独立合成层 transform，零重绘零样式级联，静止后自动停帧
       const leafTl = document.getElementById('ambient-leaf-tl');
       const leafBr = document.getElementById('ambient-leaf-br');
