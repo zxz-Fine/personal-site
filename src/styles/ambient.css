@@ -109,3 +109,121 @@
   .ambient-leaf { will-change: auto; transform: none !important; }
   .ambient-cursor { display: none; }
 }
+
+/* ---------- 五态实时天气氛围（树影常驻，与阴/雨/雪/雾自然叠合） ---------- */
+.ambient-overcast,
+.ambient-fog,
+.ambient-weather-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* 阴/雨/雪：沉静低对比漫射天光 */
+.ambient-overcast {
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(124, 134, 146, .18) 0%, rgba(138, 144, 150, .06) 52%, transparent 80%),
+    linear-gradient(180deg, rgba(118, 126, 136, .08) 0%, transparent 45%);
+  transition: opacity 650ms ease;
+}
+[data-color-mode='dark'] .ambient-overcast {
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, rgba(164, 174, 186, .09) 0%, transparent 72%);
+}
+
+/* 雾：两层水平柔和雾霭渐层，仅雾天缓慢漂移（零实时 blur） */
+.ambient-fog {
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.ambient-fog-band {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 46%;
+  background: radial-gradient(ellipse 68% 50% at 50% 50%, rgba(252, 249, 242, .56) 0%, rgba(244, 239, 230, .24) 48%, transparent 78%);
+}
+.ambient-fog-band--1 { top: 6%; }
+.ambient-fog-band--2 { bottom: 4%; opacity: .82; }
+[data-color-mode='dark'] .ambient-fog-band {
+  background: radial-gradient(ellipse 68% 50% at 50% 50%, rgba(226, 220, 210, .1) 0%, rgba(210, 204, 194, .04) 50%, transparent 78%);
+}
+
+.ambient-scene[data-weather='cloudy'] .ambient-sun,
+.ambient-scene[data-weather='rain'] .ambient-sun,
+.ambient-scene[data-weather='snow'] .ambient-sun,
+.ambient-scene[data-weather='fog'] .ambient-sun { opacity: 0; }
+
+.ambient-scene[data-weather='cloudy'] .ambient-overcast { opacity: 1; }
+.ambient-scene[data-weather='rain'] .ambient-overcast { opacity: .9; }
+.ambient-scene[data-weather='snow'] .ambient-overcast { opacity: .72; }
+.ambient-scene[data-weather='fog'] .ambient-fog { opacity: 1; }
+.ambient-scene[data-weather='fog'] .ambient-fog-band--1 { animation: ambient-fog-drift 26s ease-in-out infinite alternate; }
+.ambient-scene[data-weather='fog'] .ambient-fog-band--2 { animation: ambient-fog-drift 34s ease-in-out infinite alternate-reverse; }
+
+/* 树影在五态天气下持续保留，随天气层次柔和调节通透度 */
+.ambient-scene[data-weather='cloudy'] .ambient-leaf { opacity: .68; }
+.ambient-scene[data-weather='rain'] .ambient-leaf { opacity: .65; }
+.ambient-scene[data-weather='snow'] .ambient-leaf { opacity: .62; }
+.ambient-scene[data-weather='fog'] .ambient-leaf { opacity: .45; }
+[data-color-mode='dark'] .ambient-scene[data-weather] .ambient-leaf { opacity: 0; }
+
+.ambient-weather-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+@keyframes ambient-fog-drift {
+  0% { transform: translate3d(-3%, 0, 0); }
+  100% { transform: translate3d(3%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-fog-band { animation: none !important; }
+}
+
+/* 顶栏极简天气状态与手动预览下拉菜单 */
+.weather-picker { position: relative; display: inline-flex; align-items: center; }
+.weather-trigger {
+  font-size: .875rem;
+  color: var(--ink-muted);
+  transition: color 160ms ease;
+}
+.weather-trigger:hover,
+.weather-trigger[aria-expanded='true'] { color: var(--accent); }
+.weather-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 260;
+  min-width: 112px;
+  padding: 6px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.weather-menu[hidden] { display: none; }
+.weather-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 10px;
+  text-align: left;
+  font-size: .75rem;
+  color: var(--ink-secondary);
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.weather-menu button:hover {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--paper-2) 70%, transparent);
+}
+.weather-menu button.is-active {
+  color: var(--accent);
+  font-weight: 500;
+}

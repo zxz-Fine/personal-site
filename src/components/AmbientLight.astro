@@ -1,13 +1,19 @@
 ---
-// 零重绘、纯 GPU 合成层环境光影：
-// 枝叶投影预烘焙在紧凑角标静态 SVG 中（只光栅化一次，零实时 CSS blur）；
-// 鼠标光斑为固定尺寸图层，仅通过 transform 位移，避免每帧全屏重绘。
+// 零重绘、纯 GPU 合成层环境光影 + 实时天气叠加层：
+// 双景深枝叶投影在五种天气下均常驻保留，与阴天漫射光、雨丝、雪片、薄雾自然相融；
+// 整层固定在 z-index: 0（主体内容、照片与足迹地图下方），零色彩污染。
 ---
 
-<div class="ambient-scene" id="ambient-scene" aria-hidden="true" transition:persist="ambient-light">
+<div class="ambient-scene" id="ambient-scene" data-weather="clear" aria-hidden="true" transition:persist="ambient-light">
   <div class="ambient-sun"></div>
+  <div class="ambient-overcast"></div>
   <div class="ambient-leaf ambient-leaf--tl" id="ambient-leaf-tl"></div>
   <div class="ambient-leaf ambient-leaf--br" id="ambient-leaf-br"></div>
+  <div class="ambient-fog">
+    <span class="ambient-fog-band ambient-fog-band--1"></span>
+    <span class="ambient-fog-band ambient-fog-band--2"></span>
+  </div>
   <div class="ambient-darkroom"></div>
+  <canvas class="ambient-weather-canvas" id="ambient-weather-canvas"></canvas>
   <div class="ambient-cursor" id="ambient-cursor"></div>
 </div>

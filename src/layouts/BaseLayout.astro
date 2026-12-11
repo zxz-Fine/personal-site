@@ -56,6 +56,15 @@ const base = import.meta.env.BASE_URL;
 
     <script>
       import { prefetch } from 'astro:prefetch';
+      import {
+        WEATHER_LABELS,
+        createWeatherCanvas,
+        fetchVisitorWeather,
+        getWeatherOverride,
+        setWeatherOverride,
+        type WeatherInfo,
+        type WeatherKind,
+      } from '../scripts/weather';
 
       const scriptBase = import.meta.env.BASE_URL;
 
@@ -335,6 +344,58 @@ const base = import.meta.env.BASE_URL;
       document.addEventListener('astro:page-load', bindTagFilters);
 
       // 纸面光影与鼠标微视差：直接更新独立合成层 transform，零重绘零样式级联，静止后自动停帧
+      const ambientScene = document.getElementById('ambient-scene');
+      const weatherCanvasEl = document.getElementById('ambient-weather-canvas') as HTMLCanvasElement | null;
+      const weatherRenderer = weatherCanvasEl ? createWeatherCanvas(weatherCanvasEl) : null;
+      const weatherTrigger = document.getElementById('weather-trigger') as HTMLButtonElement | null;
+      const weatherMenu = document.getElementById('weather-menu');
+      let liveWeather: WeatherInfo | null = null;
+
+      const applyWeather = (kind: WeatherKind, manual: boolean) => {
+        if (ambientScene) ambientScene.dataset.weather = kind;
+        weatherRenderer?.setWeather(kind);
+        if (weatherTrigger) {
+          const tempStr = !manual && liveWeather?.temp != null ? ` ${liveWeather.temp}°` : '';
+          weatherTrigger.textContent = `${WEATHER_LABELS[kind]}${tempStr}`;
+          const locTip = !manual && liveWeather?.city ? `${liveWeather.city}实时天气` : '手动预览模式';
+          weatherTrigger.title = `${locTip}（点击切换天气）`;
+        }
+        const activeKey = manual ? kind : '';
+        weatherMenu?.querySelectorAll<HTMLButtonElement>('[data-weather-opt]').forEach((btn) => {
+          btn.classList.toggle('is-active', (btn.dataset.weatherOpt ?? '') === activeKey);
+        });
+      };
+
+      weatherTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!weatherMenu) return;
+        const open = weatherMenu.hidden;
+        weatherMenu.hidden = !open;
+        weatherTrigger.setAttribute('aria-expanded', String(open));
+      });
+      document.addEventListener('click', (e) => {
+        if (!weatherMenu || weatherMenu.hidden) return;
+        if (e.target instanceof Node && (weatherMenu.contains(e.target) || weatherTrigger?.contains(e.target))) return;
+        weatherMenu.hidden = true;
+        weatherTrigger?.setAttribute('aria-expanded', 'false');
+      });
+      weatherMenu?.querySelectorAll<HTMLButtonElement>('[data-weather-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const opt = (btn.dataset.weatherOpt ?? '') as WeatherKind | '';
+          setWeatherOverride(opt);
+          applyWeather(opt || liveWeather?.kind || 'clear', Boolean(opt));
+          weatherMenu.hidden = true;
+          weatherTrigger?.setAttribute('aria-expanded', 'false');
+        });
+      });
+
+      const savedOverride = getWeatherOverride();
+      if (savedOverride) applyWeather(savedOverride, true);
+      fetchVisitorWeather().then((info) => {
+        liveWeather = info;
+        if (!getWeatherOverride() && info) applyWeather(info.kind, false);
+      });
+
       const leafTl = document.getElementById('ambient-leaf-tl');
       const leafBr = document.getElementById('ambient-leaf-br');
       const cursorGlow = document.getElementById('ambient-cursor');
@@ -374,6 +435,7 @@ const base = import.meta.env.BASE_URL;
           const h = window.innerHeight || 1;
           tx = (e.clientX / w - 0.5) * 2;
           ty = (e.clientY / h - 0.5) * 2;
+          weatherRenderer?.setWind(tx);
           tcx = e.clientX;
           tcy = e.clientY;
           cursorGlow?.classList.add('is-active');

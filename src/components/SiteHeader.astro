@@ -27,6 +27,18 @@ const here = Astro.url.pathname;
       <span id="client-ip" title="当前公网出口 IP">IP …</span>
       <span class="dot" aria-hidden="true"></span>
       <span id="local-time"></span>
+      <span class="dot" aria-hidden="true"></span>
+      <div class="weather-picker">
+        <button type="button" class="weather-trigger" id="weather-trigger" aria-expanded="false" aria-haspopup="menu" title="点击切换背景天气预览">晴</button>
+        <div class="weather-menu" id="weather-menu" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-weather-opt="" class="is-active"><span>自动</span><span>LIVE</span></button>
+          <button type="button" role="menuitemradio" data-weather-opt="clear"><span>晴</span><span>SUN</span></button>
+          <button type="button" role="menuitemradio" data-weather-opt="cloudy"><span>阴</span><span>CLD</span></button>
+          <button type="button" role="menuitemradio" data-weather-opt="rain"><span>雨</span><span>RAIN</span></button>
+          <button type="button" role="menuitemradio" data-weather-opt="snow"><span>雪</span><span>SNOW</span></button>
+          <button type="button" role="menuitemradio" data-weather-opt="fog"><span>雾</span><span>FOG</span></button>
+        </div>
+      </div>
     </div>
 
     <button class="mobile-menu-btn" type="button" aria-label="打开菜单" aria-expanded="false">
