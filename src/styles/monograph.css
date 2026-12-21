@@ -89,6 +89,11 @@
   background: #1d1b19;
   color: #f3eee4;
   border: 1px solid var(--rule);
+  animation: stage-enter 520ms cubic-bezier(.32, .72, 0, 1) 80ms both;
+}
+@keyframes stage-enter {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
 }
 [data-color-mode='dark'] .hero-stage {
   background: #191715;
@@ -128,17 +133,30 @@
 
 .stage-frame {
   position: relative;
+  display: block;
   overflow: hidden;
   background: #11100f;
   border: 1px solid rgba(243, 238, 228, .16);
+  cursor: zoom-in;
 }
 .stage-frame img {
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  transition: opacity 220ms ease;
+  display: block;
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1);
 }
-.stage-frame img.is-fading { opacity: .38; }
+.stage-frame:hover img { transform: scale(1.018); }
+.stage-frame-next {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
 
 .stage-caption {
   display: flex;
@@ -165,12 +183,25 @@
 }
 .stage-open:hover { color: #d9705f; border-color: #d9705f; }
 
-/* 可交互接触印相胶片条：点击或悬停即时切换观片台主图 */
+/* 可交互接触印相胶片条：共享滑动红框取景器 + 点击或悬停即时切换观片台主图 */
 .stage-strip {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
+}
+.stage-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1.5px solid #d9705f;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  will-change: transform;
+  box-shadow: inset 0 0 0 1px rgba(217, 112, 95, .28);
+  transition: transform 220ms cubic-bezier(.32, .72, 0, 1), opacity 140ms ease;
 }
 .stage-thumb {
   position: relative;
@@ -185,7 +216,7 @@
   object-fit: cover;
   filter: grayscale(85%);
   opacity: .68;
-  transition: filter 200ms ease, opacity 200ms ease;
+  transition: filter 220ms ease, opacity 220ms ease;
 }
 .stage-thumb .no {
   position: absolute;
@@ -198,10 +229,8 @@
   color: #d5c594;
   font-variant-numeric: tabular-nums;
 }
-.stage-thumb:hover,
-.stage-thumb.is-active {
-  border-color: #d9705f;
-}
+.stage-thumb:hover { border-color: rgba(217, 112, 95, .6); }
+.stage-thumb.is-active { border-color: rgba(217, 112, 95, .25); }
 .stage-thumb:hover img,
 .stage-thumb.is-active img {
   filter: none;
@@ -216,6 +245,7 @@
   gap: 16px;
 }
 .atlas-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -223,11 +253,40 @@
   padding: 18px 20px;
   border: 1px solid color-mix(in srgb, var(--rule) 32%, transparent);
   background: color-mix(in srgb, var(--paper-2) 38%, transparent);
-  transition: border-color 160ms ease, background-color 160ms ease;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+.atlas-card::before,
+.atlas-card::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-color: var(--accent);
+  border-style: solid;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(.32, .72, 0, 1), opacity 180ms ease;
+}
+.atlas-card::before {
+  top: 5px;
+  left: 5px;
+  border-width: 1px 0 0 1px;
+  transform: translate(3px, 3px);
+}
+.atlas-card::after {
+  right: 5px;
+  bottom: 5px;
+  border-width: 0 1px 1px 0;
+  transform: translate(-3px, -3px);
 }
 .atlas-card:hover {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--paper-2) 72%, transparent);
+}
+.atlas-card:hover::before,
+.atlas-card:hover::after {
+  opacity: 1;
+  transform: translate(0, 0);
 }
 .atlas-card-top {
   display: flex;
@@ -434,8 +493,9 @@
 }
 .pager-item:hover .pager-title { color: var(--accent); }
 
-/* 列表页轻量标签筛选栏 */
+/* 列表页轻量标签筛选栏（含滑动暗房红指示条） */
 .tag-filter {
+  position: relative;
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
@@ -443,18 +503,42 @@
   gap: 8px 18px;
   margin-bottom: 24px;
 }
+.tag-filter-indicator {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
 .tag-filter-btn {
   padding: 2px 0;
   font-size: .8125rem;
   color: var(--ink-muted);
   border-bottom: 1px solid transparent;
-  transition: color 160ms ease, border-color 160ms ease;
+  transition: color 160ms ease;
 }
 .tag-filter-btn:hover { color: var(--accent); }
 .tag-filter-btn.is-active {
   color: var(--ink);
   font-weight: 500;
-  border-bottom-color: var(--accent);
+}
+
+/* 滚动入场单次显影（进入视口后自动卸掉监听，零空转） */
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 420ms cubic-bezier(.32, .72, 0, 1), transform 460ms cubic-bezier(.32, .72, 0, 1);
+}
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] { opacity: 1; transform: none; transition: none; }
 }
 
 @media (max-width: 640px) {

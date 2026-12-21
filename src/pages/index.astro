@@ -70,14 +70,16 @@ const yearNow = new Date().getFullYear();
             <span class="stage-no" id="hero-stage-no">FRAME {leadFrame.no} / {String(stagePhotos.length).padStart(2, '0')}</span>
             <span class="stage-specs" id="hero-stage-specs">{leadFrame.specs}</span>
           </div>
-          <div class="stage-frame">
+          <a class="stage-frame" href={`${base}photos/`} aria-label="进入摄影画廊查看大图">
             <img id="hero-stage-img" src={leadFrame.src} alt={leadFrame.alt} />
-          </div>
+            <img id="hero-stage-next" class="stage-frame-next" alt="" aria-hidden="true" />
+          </a>
           <figcaption class="stage-caption">
             <span class="stage-title" id="hero-stage-title">{leadFrame.title}</span>
             <a class="stage-open" href={`${base}photos/`}>全部 {allPhotos.length} 帧 →</a>
           </figcaption>
-          <div class="stage-strip" role="tablist" aria-label="切换接触印相底片">
+          <div class="stage-strip" id="hero-stage-strip" role="tablist" aria-label="切换接触印相底片">
+            <span class="stage-cursor" id="hero-stage-cursor" aria-hidden="true"></span>
             {stagePhotos.map((item, idx) => (
               <button
                 type="button"
@@ -100,7 +102,7 @@ const yearNow = new Date().getFullYear();
       )}
     </section>
 
-    <section class="section">
+    <section class="section" data-reveal>
       <div class="section-head">
         <h2>最近的博客</h2>
         <a href={`${base}blog/`}>查看全部</a>
@@ -143,7 +145,7 @@ const yearNow = new Date().getFullYear();
     </section>
 
     {fp.recentCities.length > 0 && (
-      <section class="section">
+      <section class="section" data-reveal>
         <div class="section-head">
           <h2>足迹档案 · {fp.provinceCount} 省 {fp.cityCount} 城</h2>
           <a href={`${base}footprints/`}>打开测绘档案台 →</a>
@@ -165,7 +167,7 @@ const yearNow = new Date().getFullYear();
       </section>
     )}
 
-    <section class="section">
+    <section class="section" data-reveal>
       <div class="section-head">
         <h2>最近的笔记</h2>
         <a href={`${base}notes/`}>查看全部</a>
@@ -214,32 +216,97 @@ const yearNow = new Date().getFullYear();
       if (!stage || stage.dataset.bound === '1') return;
       stage.dataset.bound = '1';
       const img = document.getElementById('hero-stage-img') as HTMLImageElement | null;
+      const nextImg = document.getElementById('hero-stage-next') as HTMLImageElement | null;
+      const strip = document.getElementById('hero-stage-strip');
+      const cursor = document.getElementById('hero-stage-cursor');
       const noEl = document.getElementById('hero-stage-no');
       const specsEl = document.getElementById('hero-stage-specs');
       const titleEl = document.getElementById('hero-stage-title');
       const thumbs = Array.from(stage.querySelectorAll<HTMLButtonElement>('.stage-thumb'));
       if (!img || thumbs.length === 0) return;
 
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const ease = 'cubic-bezier(.32, .72, 0, 1)';
       let activeIdx = 0;
+      let token = 0;
+
+      const placeCursor = (btn: HTMLButtonElement) => {
+        if (!cursor || !strip) return;
+        cursor.style.opacity = '1';
+        cursor.style.width = `${btn.offsetWidth}px`;
+        cursor.style.height = `${btn.offsetHeight}px`;
+        cursor.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+      };
+
+      const animateMeta = (el: Element | null, dir: number) => {
+        if (!el || reduce) return;
+        el.getAnimations().forEach((a) => a.cancel());
+        el.animate(
+          [{ opacity: 0, transform: `translate3d(${dir * 8}px, 3px, 0)` }, { opacity: 1, transform: 'none' }],
+          { duration: 240, easing: ease },
+        );
+      };
+
+      // 预先解码 4 张底片，确保悬停/点击切换时零主线程解码顿挫
+      const preloaded = thumbs.map((b) => {
+        const i = new Image();
+        i.decoding = 'async';
+        if (b.dataset.src) i.src = b.dataset.src;
+        return i;
+      });
+
       const select = (idx: number) => {
         if (idx === activeIdx || !thumbs[idx]) return;
+        const dir = idx > activeIdx ? 1 : -1;
         activeIdx = idx;
+        const myToken = ++token;
         const btn = thumbs[idx];
         thumbs.forEach((b, i) => {
           b.classList.toggle('is-active', i === idx);
           b.setAttribute('aria-selected', String(i === idx));
         });
-        img.classList.add('is-fading');
-        window.setTimeout(() => {
-          if (btn.dataset.src) img.src = btn.dataset.src;
-          if (btn.dataset.alt) img.alt = btn.dataset.alt;
-          if (noEl && btn.dataset.no) noEl.textContent = btn.dataset.no;
-          if (specsEl && btn.dataset.specs) specsEl.textContent = btn.dataset.specs;
-          if (titleEl && btn.dataset.title) titleEl.textContent = btn.dataset.title;
-          img.classList.remove('is-fading');
-        }, 120);
+        placeCursor(btn);
+
+        const src = btn.dataset.src ?? '';
+        const alt = btn.dataset.alt ?? '';
+        if (noEl && btn.dataset.no) { noEl.textContent = btn.dataset.no; animateMeta(noEl, dir); }
+        if (specsEl && btn.dataset.specs) { specsEl.textContent = btn.dataset.specs; animateMeta(specsEl, dir); }
+        if (titleEl && btn.dataset.title) { titleEl.textContent = btn.dataset.title; animateMeta(titleEl, dir); }
+
+        if (!nextImg || reduce || !src) {
+          if (src) img.src = src;
+          if (alt) img.alt = alt;
+          return;
+        }
+        nextImg.getAnimations().forEach((a) => a.cancel());
+        const startSlide = () => {
+          if (myToken !== token) return;
+          nextImg.src = src;
+          nextImg.alt = alt;
+          nextImg.style.opacity = '0';
+          const anim = nextImg.animate(
+            [
+              { opacity: 0, transform: `translate3d(${dir * 14}px, 0, 0)` },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 220, easing: ease, fill: 'forwards' },
+          );
+          anim.onfinish = () => {
+            if (myToken !== token) return;
+            img.src = src;
+            img.alt = alt;
+            anim.cancel();
+            nextImg.style.opacity = '0';
+          };
+        };
+        const pImg = preloaded[idx];
+        if (pImg && pImg.complete) startSlide();
+        else if (pImg && typeof pImg.decode === 'function') pImg.decode().then(startSlide, startSlide);
+        else startSlide();
       };
 
+      placeCursor(thumbs[0]);
+      window.addEventListener('resize', () => placeCursor(thumbs[activeIdx]), { passive: true });
       thumbs.forEach((btn, i) => {
         btn.addEventListener('click', () => select(i));
         btn.addEventListener('mouseenter', () => select(i));

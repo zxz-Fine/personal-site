@@ -56,6 +56,7 @@ const base = import.meta.env.BASE_URL;
 
     <script>
       import { prefetch } from 'astro:prefetch';
+      import { EASE_OUT, isMobileViewport, moveSlider, prefersReducedMotion } from '../scripts/motion';
       import {
         WEATHER_LABELS,
         createWeatherCanvas,
@@ -100,31 +101,73 @@ const base = import.meta.env.BASE_URL;
         document.body.classList.add('is-navigating');
         navTimer = window.setTimeout(endNavigation, 8000);
       }, true);
-      // 页头是 transition:persist 的，客户端跳转不会重建，需要手动刷新当前项
-      const updateNav = () => {
+      // 页头是 transition:persist 的，客户端跳转不会重建，需要手动刷新当前项并滑动底线指示器
+      const navEl = document.querySelector<HTMLElement>('.header-nav');
+      const navIndicator = document.getElementById('header-nav-indicator');
+      const updateNav = (instant = false) => {
         const path = location.pathname;
+        let activeLink: HTMLAnchorElement | null = null;
         document.querySelectorAll<HTMLAnchorElement>('.header-nav a, .mobile-menu-nav a').forEach((link) => {
           const href = link.getAttribute('href') ?? '';
           const active = href === scriptBase ? path === scriptBase : path.startsWith(href);
           link.classList.toggle('active', active);
-          if (active) link.setAttribute('aria-current', 'page');
-          else link.removeAttribute('aria-current');
+          if (active) {
+            link.setAttribute('aria-current', 'page');
+            if (link.closest('.header-nav')) activeLink = link;
+          } else link.removeAttribute('aria-current');
         });
+        if (navEl) moveSlider(navIndicator, navEl, activeLink, { instant });
       };
       document.addEventListener('astro:page-load', () => {
         endNavigation();
         warmLinks();
-        updateNav();
+        updateNav(false);
       });
+      window.addEventListener('resize', () => updateNav(true), { passive: true });
       warmLinks();
-      updateNav();
+      updateNav(true);
 
+      // 主题切换：零截图卡顿的轻盈暗房显影脉冲 + 柔和色彩过渡
+      let themeTimer = 0;
       document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
         button.addEventListener('click', () => {
           const mode = button.dataset.theme;
           if (mode !== 'light' && mode !== 'dark') return;
-          document.documentElement.setAttribute('data-color-mode', mode);
-          try { localStorage.setItem('colorMode', mode); } catch (e) {}
+          if (document.documentElement.getAttribute('data-color-mode') === mode) return;
+          const apply = () => {
+            document.documentElement.setAttribute('data-color-mode', mode);
+            try { localStorage.setItem('colorMode', mode); } catch (e) {}
+          };
+          if (prefersReducedMotion()) {
+            apply();
+            return;
+          }
+          const rect = button.getBoundingClientRect();
+          const x = rect.left + rect.width / 2;
+          const y = rect.top + rect.height / 2;
+          const maxScale = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) / 10);
+          document.documentElement.classList.add('is-theme-switching');
+          apply();
+          const pulse = document.createElement('span');
+          pulse.className = 'theme-safelight-pulse';
+          pulse.style.left = `${x}px`;
+          pulse.style.top = `${y}px`;
+          pulse.style.background = mode === 'dark'
+            ? 'radial-gradient(circle, rgba(217,112,95,.28) 0%, rgba(143,27,27,.10) 46%, transparent 72%)'
+            : 'radial-gradient(circle, rgba(255,248,230,.52) 0%, rgba(242,226,190,.18) 46%, transparent 72%)';
+          document.body.appendChild(pulse);
+          const anim = pulse.animate(
+            [
+              { transform: 'scale(1)', opacity: 0.9 },
+              { transform: `scale(${maxScale})`, opacity: 0 },
+            ],
+            { duration: 380, easing: EASE_OUT },
+          );
+          anim.onfinish = () => pulse.remove();
+          window.clearTimeout(themeTimer);
+          themeTimer = window.setTimeout(() => {
+            document.documentElement.classList.remove('is-theme-switching');
+          }, 260);
         });
       });
 
@@ -235,7 +278,29 @@ const base = import.meta.env.BASE_URL;
       addCopyButtons();
       document.addEventListener('astro:page-load', addCopyButtons);
 
-      // 杂志右栏实时导读联动：悬停或聚焦列表行时平滑更新右侧导读摘要
+      // 杂志右栏实时导读联动：悬停或聚焦列表行时平滑过渡更新右侧导读摘要
+      const updatePreviewPanel = (panel: HTMLElement | null, item: HTMLElement | null, animate = true) => {
+        if (!panel || !item) return;
+        const preview = panel.querySelector<HTMLElement>('.aside-preview');
+        const titleEl = panel.querySelector<HTMLElement>('[data-pv-title]');
+        const descEl = panel.querySelector<HTMLElement>('[data-pv-desc]');
+        const metaEl = panel.querySelector<HTMLElement>('[data-pv-meta]');
+        const kickerEl = panel.querySelector<HTMLElement>('[data-pv-kicker]');
+        const nextTitle = item.dataset.pvTitle ?? '';
+        if (titleEl && titleEl.textContent === nextTitle) return;
+        if (kickerEl && item.dataset.pvNo) kickerEl.textContent = `ENTRY ${item.dataset.pvNo}`;
+        if (titleEl && nextTitle) titleEl.textContent = nextTitle;
+        if (descEl) descEl.textContent = item.dataset.pvDesc || '点击阅读全文内容与详细记录。';
+        if (metaEl && item.dataset.pvMeta) metaEl.textContent = item.dataset.pvMeta;
+        if (animate && preview && !prefersReducedMotion()) {
+          preview.getAnimations().forEach((a) => a.cancel());
+          preview.animate(
+            [{ opacity: 0.35, transform: 'translate3d(0, 6px, 0)' }, { opacity: 1, transform: 'none' }],
+            { duration: 200, easing: EASE_OUT },
+          );
+        }
+      };
+
       const bindEditorialPreviews = () => {
         document.querySelectorAll<HTMLElement>('[data-preview-list]').forEach((list) => {
           const targetId = list.dataset.previewList;
@@ -243,19 +308,9 @@ const base = import.meta.env.BASE_URL;
           const panel = document.getElementById(targetId);
           if (!panel || list.dataset.previewBound === '1') return;
           list.dataset.previewBound = '1';
-          const titleEl = panel.querySelector<HTMLElement>('[data-pv-title]');
-          const descEl = panel.querySelector<HTMLElement>('[data-pv-desc]');
-          const metaEl = panel.querySelector<HTMLElement>('[data-pv-meta]');
-          const kickerEl = panel.querySelector<HTMLElement>('[data-pv-kicker]');
-          const apply = (item: HTMLElement) => {
-            if (kickerEl && item.dataset.pvNo) kickerEl.textContent = `ENTRY ${item.dataset.pvNo}`;
-            if (titleEl && item.dataset.pvTitle) titleEl.textContent = item.dataset.pvTitle;
-            if (descEl) descEl.textContent = item.dataset.pvDesc || '点击阅读全文内容与详细记录。';
-            if (metaEl && item.dataset.pvMeta) metaEl.textContent = item.dataset.pvMeta;
-          };
           list.querySelectorAll<HTMLElement>('[data-pv-title]').forEach((item) => {
-            item.addEventListener('mouseenter', () => apply(item));
-            item.addEventListener('focusin', () => apply(item));
+            item.addEventListener('mouseenter', () => updatePreviewPanel(panel, item));
+            item.addEventListener('focusin', () => updatePreviewPanel(panel, item));
           });
         });
       };
@@ -310,38 +365,100 @@ const base = import.meta.env.BASE_URL;
       bindArticleReading();
       document.addEventListener('astro:page-load', bindArticleReading);
 
-      // 博客/笔记列表页轻量标签筛选
+      // 博客/笔记列表页轻量标签筛选（滑动指示条 + FLIP 位移重排 + 导读联动校正）
       const bindTagFilters = () => {
         document.querySelectorAll<HTMLElement>('[data-tag-filter]').forEach((bar) => {
           if (bar.dataset.bound === '1') return;
           bar.dataset.bound = '1';
           const list = document.getElementById(bar.dataset.tagFilter ?? '');
           const countEl = document.getElementById(bar.dataset.countTarget ?? '');
+          const previewPanel = bar.dataset.previewTarget ? document.getElementById(bar.dataset.previewTarget) : null;
+          const indicator = bar.querySelector<HTMLElement>('.tag-filter-indicator');
           if (!list) return;
           const rows = Array.from(list.querySelectorAll<HTMLElement>('li[data-tags]'));
           const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>('.tag-filter-btn'));
+          moveSlider(indicator, bar, bar.querySelector<HTMLElement>('.is-active'), { instant: true });
+          window.addEventListener('resize', () => moveSlider(indicator, bar, bar.querySelector<HTMLElement>('.is-active'), { instant: true }), { passive: true });
+
           btns.forEach((btn) => {
             btn.addEventListener('click', () => {
               const tag = btn.dataset.tag ?? '';
+              const reduce = prefersReducedMotion();
+              const before = new Map<HTMLElement, number>();
+              if (!reduce) rows.forEach((r) => { if (!r.hidden) before.set(r, r.getBoundingClientRect().top); });
+
               btns.forEach((b) => {
                 const active = b === btn;
                 b.classList.toggle('is-active', active);
                 b.setAttribute('aria-selected', String(active));
               });
+              moveSlider(indicator, bar, btn);
+
+              let firstVisible: HTMLElement | null = null;
               let visible = 0;
+              const entering: HTMLElement[] = [];
               rows.forEach((row) => {
+                const wasHidden = row.hidden;
                 const tags = (row.dataset.tags ?? '').split(',').filter(Boolean);
                 const match = !tag || tags.includes(tag);
                 row.hidden = !match;
-                if (match) visible += 1;
+                if (match) {
+                  visible += 1;
+                  if (!firstVisible) firstVisible = row;
+                  if (wasHidden) entering.push(row);
+                }
               });
+
+              if (!reduce) {
+                rows.forEach((row) => {
+                  if (row.hidden) return;
+                  const prevTop = before.get(row);
+                  if (prevTop != null) {
+                    const dy = prevTop - row.getBoundingClientRect().top;
+                    if (Math.abs(dy) > 1) {
+                      row.animate(
+                        [{ transform: `translate3d(0, ${dy.toFixed(1)}px, 0)` }, { transform: 'none' }],
+                        { duration: 280, easing: EASE_OUT },
+                      );
+                    }
+                  }
+                });
+                entering.forEach((row, i) => {
+                  row.animate(
+                    [{ opacity: 0, transform: 'translate3d(0, 10px, 0)' }, { opacity: 1, transform: 'none' }],
+                    { duration: 240, delay: Math.min(i, 6) * 28, easing: EASE_OUT, fill: 'both' },
+                  );
+                });
+              }
+
               if (countEl) countEl.textContent = String(visible).padStart(2, '0');
+              if (firstVisible) updatePreviewPanel(previewPanel, firstVisible);
             });
           });
         });
       };
       bindTagFilters();
       document.addEventListener('astro:page-load', bindTagFilters);
+
+      // 首页与分栏区块单次滚动显影（进入视口即释放监听）
+      const bindReveal = () => {
+        const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+        if (!targets.length) return;
+        if (prefersReducedMotion() || !('IntersectionObserver' in window)) {
+          targets.forEach((t) => t.classList.add('is-revealed'));
+          return;
+        }
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (!e.isIntersecting) return;
+            e.target.classList.add('is-revealed');
+            io.unobserve(e.target);
+          });
+        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
+        targets.forEach((t) => io.observe(t));
+      };
+      bindReveal();
+      document.addEventListener('astro:page-load', bindReveal);
 
       // 纸面光影与鼠标微视差：直接更新独立合成层 transform，零重绘零样式级联，静止后自动停帧
       const ambientScene = document.getElementById('ambient-scene');
@@ -366,26 +483,86 @@ const base = import.meta.env.BASE_URL;
         });
       };
 
+      const weatherMenuHl = document.getElementById('weather-menu-hl');
+      const weatherBtns = Array.from(weatherMenu?.querySelectorAll<HTMLButtonElement>('[data-weather-opt]') ?? []);
+      let weatherCloseTimer = 0;
+
+      const moveWeatherHl = (btn: HTMLButtonElement | null) => {
+        if (!weatherMenuHl || !btn) {
+          if (weatherMenuHl) weatherMenuHl.style.opacity = '0';
+          return;
+        }
+        weatherMenuHl.style.opacity = '1';
+        weatherMenuHl.style.height = `${btn.offsetHeight}px`;
+        weatherMenuHl.style.transform = `translate3d(0, ${btn.offsetTop}px, 0)`;
+      };
+
+      const closeWeatherMenu = () => {
+        if (!weatherMenu || weatherMenu.hidden) return;
+        weatherTrigger?.setAttribute('aria-expanded', 'false');
+        moveWeatherHl(null);
+        if (prefersReducedMotion()) {
+          weatherMenu.hidden = true;
+          return;
+        }
+        weatherMenu.classList.add('is-closing');
+        window.clearTimeout(weatherCloseTimer);
+        weatherCloseTimer = window.setTimeout(() => {
+          weatherMenu.hidden = true;
+          weatherMenu.classList.remove('is-closing');
+        }, 170);
+      };
+
+      const openWeatherMenu = () => {
+        if (!weatherMenu) return;
+        window.clearTimeout(weatherCloseTimer);
+        weatherMenu.classList.remove('is-closing');
+        weatherMenu.hidden = false;
+        weatherTrigger?.setAttribute('aria-expanded', 'true');
+        if (!prefersReducedMotion()) {
+          weatherMenu.animate(
+            [
+              { opacity: 0, transform: 'translateX(-50%) translateY(-6px) scale(0.94)' },
+              { opacity: 1, transform: 'translateX(-50%) translateY(0) scale(1)' },
+            ],
+            { duration: 220, easing: EASE_OUT },
+          );
+          weatherBtns.forEach((b, idx) => {
+            b.animate(
+              [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+              { duration: 170, delay: 45 + idx * 22, easing: EASE_OUT, fill: 'both' },
+            );
+          });
+        }
+        moveWeatherHl(weatherMenu.querySelector<HTMLButtonElement>('.is-active'));
+      };
+
       weatherTrigger?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!weatherMenu) return;
-        const open = weatherMenu.hidden;
-        weatherMenu.hidden = !open;
-        weatherTrigger.setAttribute('aria-expanded', String(open));
+        if (weatherMenu.hidden) openWeatherMenu();
+        else closeWeatherMenu();
       });
       document.addEventListener('click', (e) => {
         if (!weatherMenu || weatherMenu.hidden) return;
         if (e.target instanceof Node && (weatherMenu.contains(e.target) || weatherTrigger?.contains(e.target))) return;
-        weatherMenu.hidden = true;
-        weatherTrigger?.setAttribute('aria-expanded', 'false');
+        closeWeatherMenu();
       });
-      weatherMenu?.querySelectorAll<HTMLButtonElement>('[data-weather-opt]').forEach((btn) => {
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && weatherMenu && !weatherMenu.hidden) {
+          closeWeatherMenu();
+          weatherTrigger?.focus();
+        }
+      });
+      weatherBtns.forEach((btn) => {
+        btn.addEventListener('mouseenter', () => moveWeatherHl(btn));
+        btn.addEventListener('focus', () => moveWeatherHl(btn));
         btn.addEventListener('click', () => {
           const opt = (btn.dataset.weatherOpt ?? '') as WeatherKind | '';
           setWeatherOverride(opt);
           applyWeather(opt || liveWeather?.kind || 'clear', Boolean(opt));
-          weatherMenu.hidden = true;
-          weatherTrigger?.setAttribute('aria-expanded', 'false');
+          closeWeatherMenu();
+          weatherTrigger?.focus();
         });
       });
 

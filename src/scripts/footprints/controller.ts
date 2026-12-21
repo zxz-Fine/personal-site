@@ -10,6 +10,7 @@ import { categoryLabel, fmtCoord, fmtDate, fmtDateSpan } from './types';
 import { pickScaleBar, renderNationalSvg, renderProvinceSvg } from './atlas-svg';
 import { StreetMapController } from './street-map';
 import type { Projector } from './coords';
+import { EASE_OUT, flipImageToTarget, isMobileViewport, prefersReducedMotion } from '../motion';
 
 const esc = (s?: string): string =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
@@ -137,6 +138,24 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
       ${rec.note ? `<p class="fp-inspect-note">${esc(rec.note)}</p>` : ''}
       ${thumbs ? `<div class="fp-inspect-grid">${thumbs}</div>` : ''}
     `;
+    if (!prefersReducedMotion()) {
+      inspector.getAnimations().forEach((a) => a.cancel());
+      inspector.animate(
+        [{ opacity: 0.4, transform: 'translate3d(0, 6px, 0)' }, { opacity: 1, transform: 'none' }],
+        { duration: 200, easing: EASE_OUT },
+      );
+    }
+  };
+
+  const animateStageEnter = (el: HTMLElement, dir: 'in' | 'out') => {
+    if (prefersReducedMotion()) return;
+    el.getAnimations().forEach((a) => a.cancel());
+    // 避免缩放多顶点矢量地图或 WebGL 画布触发逐帧软栅格化；改用轻盈位移 + 透明度
+    const dy = dir === 'in' ? 12 : -10;
+    el.animate(
+      [{ opacity: 0.2, transform: `translate3d(0, ${dy}px, 0)` }, { opacity: 1, transform: 'none' }],
+      { duration: isMobileViewport() ? 300 : 220, easing: EASE_OUT },
+    );
   };
 
   const renderArchive = () => {
@@ -228,6 +247,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
   };
 
   const goCountry = (push = true) => {
+    const prevLevel = state.level;
     streetCtrl.stopReplay();
     Object.assign(state, { level: 'country', province: '', city: '', journeyId: '', recordId: '' });
     atlasWrap.hidden = false;
@@ -238,6 +258,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
     if (geo) {
       activeProj = renderNationalSvg(atlasSvg, geo, data.provinces, (name) => goProvince(name, true), showHoverTip);
       updateScale(activeProj);
+      if (prevLevel !== 'country') animateStageEnter(atlasWrap, 'out');
     }
     coordEl.textContent = '35.0000°N  105.0000°E';
 
@@ -276,6 +297,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
   };
 
   const goProvince = (provName: string, push = true) => {
+    const prevLevel = state.level;
     const prov = data.provinces.find((p) => p.name === provName);
     if (!prov) return goCountry(push);
     streetCtrl.stopReplay();
@@ -294,6 +316,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
       updateScale(activeProj);
       const center = geo.provinces.find((g) => g.name === provName)?.center;
       if (center) coordEl.textContent = fmtCoord(center[1], center[0]);
+      if (prevLevel !== 'province') animateStageEnter(atlasWrap, prevLevel === 'country' ? 'in' : 'out');
     }
 
     ledgerTitle.textContent = provName;
@@ -354,6 +377,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
     const filtered = validJourney ? cityAll.filter((r) => r.journeyId === validJourney) : cityAll;
     const activeRec = filtered.find((r) => r.id === focusRecId) ?? filtered[0];
 
+    const prevLevel = state.level;
     Object.assign(state, {
       level: 'city',
       province: provName,
@@ -366,6 +390,7 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
     streetWrap.hidden = false;
     cityToolsEl.hidden = false;
     hoverTip.hidden = true;
+    if (prevLevel !== 'city') animateStageEnter(streetWrap, 'in');
 
     const dates = filtered.map((r) => fmtDate(r.date)).filter(Boolean).sort();
     ledgerTitle.textContent = cityName;
@@ -436,21 +461,54 @@ export const mountFootprintsApp = (root: HTMLElement, data: FootprintsPayload, b
     if (nextBtn) nextBtn.hidden = lightboxPool.length <= 1;
   };
 
+  let lbClosing = false;
   const openLightboxAt = (idx: number, trigger: HTMLElement | null) => {
     if (!dialog || !lightboxPool.length) return;
+    const wasOpen = dialog.open;
+    const delta = idx > lightboxIdx ? 1 : -1;
     lightboxIdx = ((idx % lightboxPool.length) + lightboxPool.length) % lightboxPool.length;
     lbTrigger = trigger;
+    lbClosing = false;
     syncLightbox();
-    if (!dialog.open) dialog.showModal();
-    document.body.style.overflow = 'hidden';
+    const imgEl = dialog.querySelector<HTMLElement>('.lightbox-img');
+    const infoEl = dialog.querySelector<HTMLElement>('.lightbox-info');
+    if (!wasOpen) {
+      dialog.showModal();
+      document.body.style.overflow = 'hidden';
+      const srcImg = trigger?.querySelector<HTMLElement>('img') ?? trigger;
+      if (imgEl) flipImageToTarget(imgEl, srcImg, { duration: isMobileViewport() ? 420 : 300 });
+      if (infoEl && !prefersReducedMotion()) {
+        infoEl.getAnimations().forEach((a) => a.cancel());
+        infoEl.animate(
+          [{ opacity: 0, transform: 'translate3d(0, 8px, 0)' }, { opacity: 1, transform: 'none' }],
+          { duration: 220, delay: 110, easing: EASE_OUT, fill: 'both' },
+        );
+      }
+    } else if (imgEl && !prefersReducedMotion()) {
+      imgEl.getAnimations().forEach((a) => a.cancel());
+      imgEl.animate(
+        [{ opacity: 0.35, transform: `translate3d(${delta * 18}px, 0, 0)` }, { opacity: 1, transform: 'none' }],
+        { duration: 220, easing: EASE_OUT },
+      );
+    }
   };
 
   const closeLightbox = () => {
-    if (!dialog?.open) return;
-    dialog.close();
-    document.body.style.overflow = '';
-    if (lbTrigger && document.contains(lbTrigger)) lbTrigger.focus();
-    lbTrigger = null;
+    if (!dialog?.open || lbClosing) return;
+    lbClosing = true;
+    const imgEl = dialog.querySelector<HTMLElement>('.lightbox-img');
+    const srcImg = lbTrigger && document.contains(lbTrigger) ? (lbTrigger.querySelector<HTMLElement>('img') ?? lbTrigger) : null;
+    const finish = () => {
+      lbClosing = false;
+      imgEl?.getAnimations().forEach((a) => a.cancel());
+      if (dialog.open) dialog.close();
+      document.body.style.overflow = '';
+      if (lbTrigger && document.contains(lbTrigger)) lbTrigger.focus();
+      lbTrigger = null;
+    };
+    if (!imgEl || !srcImg || prefersReducedMotion()) return finish();
+    dialog.querySelector<HTMLElement>('.lightbox-info')?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' });
+    flipImageToTarget(imgEl, srcImg, { closing: true, duration: isMobileViewport() ? 300 : 230, onFinish: finish });
   };
 
   root.addEventListener('click', (e) => {

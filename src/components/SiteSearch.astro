@@ -22,8 +22,10 @@ const { base } = Astro.props;
       />
       <button class="search-cancel" type="button" data-search-close>取消</button>
     </div>
-    <div class="search-results" aria-live="polite"></div>
-    <p class="search-hint">Ctrl / ⌘ + K 打开搜索，Esc 关闭</p>
+    <div class="search-results" aria-live="polite">
+      <span class="search-active-bg" id="search-active-bg" aria-hidden="true"></span>
+    </div>
+    <p class="search-hint">Ctrl / ⌘ + K 打开，↑ / ↓ 选择，Enter 跳转，Esc 关闭</p>
   </div>
 </div>
 
@@ -35,6 +37,27 @@ const { base } = Astro.props;
   let closeTimer = 0;
   let indexPromise = null;
   let busy = false;
+  let selIdx = -1;
+
+  const setActiveBg = (results, target) => {
+    const bg = results?.querySelector('.search-active-bg');
+    if (!bg) return;
+    if (!target) { bg.style.opacity = '0'; return; }
+    bg.style.opacity = '1';
+    bg.style.transform = `translate3d(0, ${target.offsetTop}px, 0) scaleY(${target.offsetHeight})`;
+  };
+
+  const selectResult = (idx) => {
+    const results = els().results;
+    if (!results) return;
+    const links = [...results.querySelectorAll('.search-result')];
+    if (!links.length) { selIdx = -1; setActiveBg(results, null); return; }
+    selIdx = ((idx % links.length) + links.length) % links.length;
+    links.forEach((a, i) => a.classList.toggle('is-selected', i === selIdx));
+    const active = links[selIdx];
+    setActiveBg(results, active);
+    active.scrollIntoView({ block: 'nearest' });
+  };
 
   const els = () => ({
     overlay: document.getElementById('site-search'),
@@ -98,9 +121,14 @@ const { base } = Astro.props;
   };
 
   const render = (items, results, query) => {
-    results.textContent = '';
+    results.querySelectorAll('.search-result, .search-empty').forEach((n) => n.remove());
+    selIdx = -1;
+    setActiveBg(results, null);
     if (!items.length) {
-      results.textContent = '没有找到结果';
+      const empty = document.createElement('p');
+      empty.className = 'search-empty';
+      empty.textContent = '没有找到结果';
+      results.appendChild(empty);
       return;
     }
     items.forEach((item, i) => {
@@ -122,15 +150,17 @@ const { base } = Astro.props;
       const rawExcerpt = item.excerpt || item.plain_excerpt || item.excerpts?.[0]?.text || '';
       appendHighlighted(excerpt, String(rawExcerpt).replace(/<[^>]*>/g, ''), query);
       link.append(title, excerpt);
+      link.addEventListener('mouseenter', () => selectResult(i));
       link.addEventListener('click', () => close());
       results.appendChild(link);
       if (!reduce) {
         link.animate(
           [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
-          { duration: 200, delay: i * 30, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
+          { duration: 200, delay: Math.min(i, 8) * 24, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'both' },
         );
       }
     });
+    selectResult(0);
   };
 
   // Pagefind 中文分词对单字或短词可能没有结果，用构建期 JSON 做包含匹配兜底
@@ -171,22 +201,34 @@ const { base } = Astro.props;
     overlay.hidden = false;
     document.body.classList.add('search-open');
     input.value = '';
-    results.textContent = '';
+    results.querySelectorAll('.search-result, .search-empty').forEach((n) => n.remove());
+    selIdx = -1;
+    setActiveBg(results, null);
     panel.classList.add('is-open');
     trigger.setAttribute('aria-expanded', 'true');
     input.focus();
 
     if (!reduce) {
-      const to = field.getBoundingClientRect();
+      const to = panel.getBoundingClientRect();
       if (to.width) {
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
         panel.animate(
           [
-            { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, 1)`, opacity: .7 },
-            { transform: 'none', opacity: 1 },
+            {
+              transform: `translate3d(${(dx * 0.14).toFixed(1)}px, ${(dy * 0.25).toFixed(1)}px, 0)`,
+              clipPath: 'inset(0% 0% 82% 0%)',
+              opacity: 0.72,
+            },
+            { transform: 'none', clipPath: 'inset(0% 0% 0% 0%)', opacity: 1 },
           ],
-          { duration: 280, easing: ease },
+          { duration: 240, easing: ease },
         );
       }
+      overlay.querySelector('.search-backdrop')?.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 200, easing: ease },
+      );
     }
     void cancel;
     busy = false;
@@ -237,13 +279,20 @@ const { base } = Astro.props;
       const query = input.value.trim();
       const results = els().results;
       if (!query) {
-        results.textContent = '';
+        results.querySelectorAll('.search-result, .search-empty').forEach((n) => n.remove());
+        selIdx = -1;
+        setActiveBg(results, null);
         return;
       }
       try {
-        const pf = await loadPagefind();
-        const found = await pf.search(query);
-        let items = await Promise.all((found.results || []).slice(0, 10).map((r) => r.data()));
+        let items = [];
+        try {
+          const pf = await loadPagefind();
+          const found = await pf.search(query);
+          items = await Promise.all((found.results || []).slice(0, 10).map((r) => r.data()));
+        } catch {
+          items = await fallback(query);
+        }
         if (!items.length) items = await fallback(query);
         render(items.filter((item) => isDetail(item.url)), results, query);
       } catch (err) {
@@ -275,9 +324,16 @@ const { base } = Astro.props;
       }
     } else if (event.key === 'Escape') {
       close();
+    } else if (event.key === 'ArrowDown' && !els().overlay.hidden) {
+      event.preventDefault();
+      selectResult(selIdx + 1);
+    } else if (event.key === 'ArrowUp' && !els().overlay.hidden) {
+      event.preventDefault();
+      selectResult(selIdx - 1);
     } else if (event.key === 'Enter' && event.target instanceof HTMLInputElement && event.target.classList.contains('search-input')) {
       event.preventDefault();
-      els().results.querySelector('.search-result')?.click();
+      const links = [...els().results.querySelectorAll('.search-result')];
+      (links[selIdx] || links[0])?.click();
     }
   });
 </script>

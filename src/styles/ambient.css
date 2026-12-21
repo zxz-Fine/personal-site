@@ -172,6 +172,12 @@
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0;
+  transition: opacity 380ms cubic-bezier(.32, .72, 0, 1);
+}
+.ambient-scene[data-weather='rain'] .ambient-weather-canvas,
+.ambient-scene[data-weather='snow'] .ambient-weather-canvas {
+  opacity: 1;
 }
 
 @keyframes ambient-fog-drift {
@@ -197,17 +203,38 @@
   top: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
+  transform-origin: top center;
   z-index: 260;
-  min-width: 112px;
+  min-width: 120px;
   padding: 6px;
   background: var(--paper);
   border: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
   gap: 2px;
+  opacity: 1;
+  transition: opacity 180ms cubic-bezier(.32, .72, 0, 1), transform 220ms cubic-bezier(.32, .72, 0, 1);
 }
 .weather-menu[hidden] { display: none; }
+.weather-menu.is-closing {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px) scale(0.94);
+  pointer-events: none;
+}
+.weather-menu-hl {
+  position: absolute;
+  top: 0;
+  left: 6px;
+  right: 6px;
+  height: 28px;
+  background: color-mix(in srgb, var(--paper-2) 82%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 180ms cubic-bezier(.32, .72, 0, 1), opacity 140ms ease;
+}
 .weather-menu button {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -217,12 +244,9 @@
   text-align: left;
   font-size: .75rem;
   color: var(--ink-secondary);
-  transition: color 140ms ease, background-color 140ms ease;
+  transition: color 140ms ease;
 }
-.weather-menu button:hover {
-  color: var(--accent);
-  background: color-mix(in srgb, var(--paper-2) 70%, transparent);
-}
+.weather-menu button:hover { color: var(--accent); }
 .weather-menu button.is-active {
   color: var(--accent);
   font-weight: 500;

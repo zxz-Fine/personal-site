@@ -260,6 +260,8 @@ for (const p of photos) {
           <div data-field-row="location"><dt>地点</dt><dd data-field="location"></dd></div>
         </dl>
         <div class="lightbox-actions">
+          <button type="button" class="lightbox-prev" aria-label="上一张">← 上一张</button>
+          <button type="button" class="lightbox-next" aria-label="下一张">下一张 →</button>
           <a class="lightbox-download" href="#" download>下载原图</a>
           <button type="button" class="lightbox-close">关闭</button>
         </div>
@@ -280,7 +282,10 @@ for (const p of photos) {
   )}
 
   <script>
+    import { EASE_OUT, flipImageToTarget, isMobileViewport, prefersReducedMotion } from '../../scripts/motion';
+
     let timelineCleanup: (() => void) | null = null;
+    let ropeCleanup: (() => void) | null = null;
 
     document.addEventListener('click', (event) => {
       const link = event.target instanceof Element ? event.target.closest('.timeline-point') : null;
@@ -288,8 +293,12 @@ for (const p of photos) {
       event.preventDefault();
       const href = link.getAttribute('href') ?? '';
       const target = href.startsWith('#') ? document.getElementById(href.slice(1)) : null;
-      // 直接用 scrollTo：部分环境里 scrollIntoView / smooth 不会真正滚动
-      if (target) window.scrollTo({ top: Math.max(0, target.offsetTop - 72), behavior: 'instant' });
+      if (target) {
+        window.scrollTo({
+          top: Math.max(0, target.offsetTop - 72),
+          behavior: prefersReducedMotion() ? 'instant' : 'smooth',
+        });
+      }
       if (href) history.replaceState(null, '', href);
     });
 
@@ -328,19 +337,85 @@ for (const p of photos) {
         syncTimeline();
         window.addEventListener('scroll', onScroll, { passive: true });
         window.addEventListener('resize', onScroll, { passive: true });
+
+        // 时间轴 1:1 拖拽快速巡游
+        let scrubbing = false;
+        const scrubTo = (clientY: number) => {
+          const rect = timeline.getBoundingClientRect();
+          const frac = Math.min(1, Math.max(0, (clientY - rect.top) / Math.max(1, rect.height)));
+          const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo({ top: frac * maxScroll, behavior: 'instant' });
+        };
+        const onDown = (e: PointerEvent) => {
+          scrubbing = true;
+          timeline.setPointerCapture(e.pointerId);
+          scrubTo(e.clientY);
+        };
+        const onMove = (e: PointerEvent) => { if (scrubbing) scrubTo(e.clientY); };
+        const onUp = () => { scrubbing = false; };
+        timeline.addEventListener('pointerdown', onDown);
+        timeline.addEventListener('pointermove', onMove);
+        timeline.addEventListener('pointerup', onUp);
+        timeline.addEventListener('pointercancel', onUp);
+
         timelineCleanup = () => {
           window.removeEventListener('scroll', onScroll);
           window.removeEventListener('resize', onScroll);
+          timeline.removeEventListener('pointerdown', onDown);
+          timeline.removeEventListener('pointermove', onMove);
+          timeline.removeEventListener('pointerup', onUp);
+          timeline.removeEventListener('pointercancel', onUp);
         };
       }
+
+      // 晾衣绳底片物理阻尼摆锤：鼠标掠过离开时绕夹点轻摆归位，零常驻空转
+      ropeCleanup?.();
+      ropeCleanup = null;
+      if (!prefersReducedMotion()) {
+        const ropeHandlers: Array<() => void> = [];
+        document.querySelectorAll<HTMLElement>('.hanging-print').forEach((card) => {
+          let lastX = 0;
+          const onEnter = (e: PointerEvent) => {
+            lastX = e.clientX;
+            card.getAnimations().forEach((a) => a.cancel());
+          };
+          const onLeave = (e: PointerEvent) => {
+            const baseTilt = parseFloat(getComputedStyle(card).getPropertyValue('--tilt')) || 0;
+            const dir = e.clientX >= lastX ? 1 : -1;
+            card.getAnimations().forEach((a) => a.cancel());
+            card.animate(
+              [
+                { transform: `translate(-50%, -8px) rotate(${(dir * 5.2).toFixed(2)}deg) scale(1.03)` },
+                { transform: `translate(-50%, -4px) rotate(${(baseTilt - dir * 3.4).toFixed(2)}deg)`, offset: 0.34 },
+                { transform: `translate(-50%, -4px) rotate(${(baseTilt + dir * 1.6).toFixed(2)}deg)`, offset: 0.64 },
+                { transform: `translate(-50%, -4px) rotate(${baseTilt.toFixed(2)}deg)` },
+              ],
+              { duration: 680, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+            );
+          };
+          card.addEventListener('pointerenter', onEnter);
+          card.addEventListener('pointerleave', onLeave);
+          ropeHandlers.push(() => {
+            card.removeEventListener('pointerenter', onEnter);
+            card.removeEventListener('pointerleave', onLeave);
+          });
+        });
+        ropeCleanup = () => ropeHandlers.forEach((fn) => fn());
+      }
       if (dialog && scope) {
+        const inner = dialog.querySelector<HTMLElement>('.lightbox-inner')!;
         const big = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;
         const title = dialog.querySelector<HTMLElement>('.lightbox-title')!;
         const meta = dialog.querySelector<HTMLElement>('.lightbox-meta')!;
+        const prevButton = dialog.querySelector<HTMLButtonElement>('.lightbox-prev')!;
+        const nextButton = dialog.querySelector<HTMLButtonElement>('.lightbox-next')!;
         const closeButton = dialog.querySelector<HTMLButtonElement>('.lightbox-close')!;
         const downloadLink = dialog.querySelector<HTMLAnchorElement>('.lightbox-download')!;
-        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const pool = [...document.querySelectorAll<HTMLElement>('.date-group .photo-card--openable')];
         let trigger: HTMLElement | null = null;
+        let currentIdx = 0;
+        let closing = false;
+        let loadToken = 0;
 
         const fill = (card: HTMLElement) => {
           const d = card.dataset;
@@ -356,10 +431,7 @@ for (const p of photos) {
           }
         };
 
-        let loadToken = 0;
-
-        // 先用已缓存的缩略图占位，后台 new Image() 加载清晰大图，到达后替换；token 防快速连点竞态
-        const showImage = (card: HTMLElement) => {
+        const showImage = (card: HTMLElement, deferHiRes = false) => {
           const src = card.dataset.src ?? '';
           const thumb = card.dataset.thumb ?? card.querySelector<HTMLImageElement>('img')?.getAttribute('src') ?? '';
           big.alt = card.dataset.alt ?? '';
@@ -369,49 +441,124 @@ for (const p of photos) {
           }
           if (big.getAttribute('src') !== src && thumb) big.src = thumb;
           const token = ++loadToken;
-          const loader = new Image();
-          loader.decoding = 'async';
-          loader.onload = () => {
-            if (token === loadToken) big.src = src;
+          const loadFull = () => {
+            if (token !== loadToken) return;
+            const loader = new Image();
+            loader.decoding = 'async';
+            loader.onload = () => {
+              if (token === loadToken) big.src = src;
+            };
+            loader.src = src;
           };
-          loader.src = src;
+          if (deferHiRes) window.setTimeout(loadFull, 260);
+          else loadFull();
         };
 
-        // 面板整体极轻地放大淡入，不做不等比缩放，避免图片被拉伸成“果冻”
-        const reveal = () => {
-          if (reduce) return;
-          dialog.querySelector<HTMLElement>('.lightbox-inner')?.animate(
-            [
-              { opacity: 0, transform: 'scale(.98)' },
-              { opacity: 1, transform: 'none' },
-            ],
-            { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' },
-          );
+        const switchStep = (delta: number) => {
+          if (!pool.length || closing) return;
+          currentIdx = ((currentIdx + delta) % pool.length + pool.length) % pool.length;
+          const nextCard = pool[currentIdx];
+          trigger = nextCard;
+          fill(nextCard);
+          showImage(nextCard);
+          if (!prefersReducedMotion()) {
+            big.getAnimations().forEach((a) => a.cancel());
+            big.animate(
+              [
+                { opacity: 0.35, transform: `translate3d(${delta * 20}px, 0, 0)` },
+                { opacity: 1, transform: 'none' },
+              ],
+              { duration: 240, easing: EASE_OUT },
+            );
+          }
         };
 
         const open = (card: HTMLElement) => {
+          closing = false;
           trigger = card;
+          const found = pool.indexOf(card);
+          currentIdx = found >= 0 ? found : Math.max(0, pool.findIndex((c) => c.dataset.src === card.dataset.src));
           fill(card);
-          showImage(card);
+          showImage(card, true);
+          inner.style.transform = '';
+          inner.style.opacity = '';
           if (!dialog.open) dialog.showModal();
-          // 弹窗打开时锁定背景滚动，避免背后页面跟着滚
           document.body.style.overflow = 'hidden';
-          reveal();
+
+          const srcImg = card.querySelector<HTMLElement>('img');
+          flipImageToTarget(big, srcImg, { duration: isMobileViewport() ? 320 : 230 });
+          if (!prefersReducedMotion()) {
+            const info = dialog.querySelector<HTMLElement>('.lightbox-info');
+            info?.getAnimations().forEach((a) => a.cancel());
+            info?.animate(
+              [{ opacity: 0, transform: 'translate3d(0, 6px, 0)' }, { opacity: 1, transform: 'none' }],
+              { duration: 180, delay: isMobileViewport() ? 130 : 90, easing: EASE_OUT, fill: 'both' },
+            );
+          }
         };
 
-        const close = () => {
-          if (!dialog.open) return;
-          dialog.close();
+        const finishClose = () => {
+          closing = false;
+          big.getAnimations().forEach((a) => a.cancel());
+          inner.style.transform = '';
+          inner.style.opacity = '';
+          if (dialog.open) dialog.close();
           document.body.style.overflow = '';
-          // 焦点退回触发卡片，保持键盘操作位置
           if (trigger && document.contains(trigger)) trigger.focus();
           trigger = null;
         };
 
+        const close = () => {
+          if (!dialog.open || closing) return;
+          closing = true;
+          const srcImg = trigger && document.contains(trigger) ? trigger.querySelector<HTMLElement>('img') : null;
+          if (!srcImg || prefersReducedMotion()) {
+            finishClose();
+            return;
+          }
+          dialog.querySelector<HTMLElement>('.lightbox-info')?.animate(
+            [{ opacity: 1 }, { opacity: 0 }],
+            { duration: 110, fill: 'forwards' },
+          );
+          flipImageToTarget(big, srcImg, { closing: true, duration: isMobileViewport() ? 320 : 240, onFinish: finishClose });
+        };
+
+        // 手机端下拉关闭（1:1 跟随，缩小至 0.82）
+        let dragY = 0;
+        let dragging = false;
+        let startY = 0;
+        inner.addEventListener('pointerdown', (e) => {
+          if (!isMobileViewport() || (e.target as HTMLElement).closest('button, a')) return;
+          dragging = true;
+          startY = e.clientY;
+          dragY = 0;
+        });
+        inner.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          dragY = Math.max(0, e.clientY - startY);
+          const p = Math.min(1, dragY / 240);
+          const scale = 1 - p * 0.18;
+          inner.style.transform = `translate3d(0, ${dragY.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+          inner.style.opacity = String(1 - p * 0.35);
+        });
+        const endDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          if (dragY > 96) close();
+          else {
+            inner.animate(
+              [{ transform: inner.style.transform, opacity: inner.style.opacity || '1' }, { transform: 'none', opacity: '1' }],
+              { duration: 220, easing: EASE_OUT },
+            );
+            inner.style.transform = '';
+            inner.style.opacity = '';
+          }
+        };
+        inner.addEventListener('pointerup', endDrag);
+        inner.addEventListener('pointercancel', endDrag);
+
         scope.addEventListener('click', (event) => {
           const target = event.target as HTMLElement;
-          // 只有真正点在照片上才放大：装裱卡纸留白、标题、说明都不算照片，
-          // 避免「鼠标放在红框空白处也放大」和 container 大于图片的错觉。
           if (!target.closest('img')) return;
           const card = target.closest<HTMLElement>('.photo-card--openable');
           if (card) open(card);
@@ -424,9 +571,15 @@ for (const p of photos) {
             open(card);
           }
         });
+        prevButton.addEventListener('click', () => switchStep(-1));
+        nextButton.addEventListener('click', () => switchStep(1));
         closeButton.addEventListener('click', close);
         dialog.addEventListener('click', (event) => {
           if (event.target === dialog) close();
+        });
+        dialog.addEventListener('keydown', (event) => {
+          if (event.key === 'ArrowLeft') { event.preventDefault(); switchStep(-1); }
+          else if (event.key === 'ArrowRight') { event.preventDefault(); switchStep(1); }
         });
         dialog.addEventListener('cancel', (event) => {
           event.preventDefault();

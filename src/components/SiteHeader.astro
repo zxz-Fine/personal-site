@@ -31,6 +31,7 @@ const here = Astro.url.pathname;
       <div class="weather-picker">
         <button type="button" class="weather-trigger" id="weather-trigger" aria-expanded="false" aria-haspopup="menu" title="点击切换背景天气预览">晴</button>
         <div class="weather-menu" id="weather-menu" role="menu" hidden>
+          <span class="weather-menu-hl" id="weather-menu-hl" aria-hidden="true"></span>
           <button type="button" role="menuitemradio" data-weather-opt="" class="is-active"><span>自动</span><span>LIVE</span></button>
           <button type="button" role="menuitemradio" data-weather-opt="clear"><span>晴</span><span>SUN</span></button>
           <button type="button" role="menuitemradio" data-weather-opt="cloudy"><span>阴</span><span>CLD</span></button>
@@ -48,6 +49,7 @@ const here = Astro.url.pathname;
     </button>
 
     <nav class="header-nav" aria-label="主导航">
+      <span class="nav-indicator" id="header-nav-indicator" aria-hidden="true"></span>
       {SITE.nav.map((item) => {
         const href = `${base}${item.href}`;
         const active = item.href === '' ? here === base : here.startsWith(href);

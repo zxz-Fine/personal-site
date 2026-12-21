@@ -163,13 +163,16 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
   let kind: WeatherKind = 'clear';
   let w = 0, h = 0, dpr = 1;
   let rafId = 0;
+  let clearTimer = 0;
+  let paused = false;
   let windTarget = 0, wind = 0;
   let particles: Particle[] = [];
   let snowLight: HTMLCanvasElement[] | null = null;
   let snowDark: HTMLCanvasElement[] | null = null;
 
   const resize = () => {
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    // 细雨丝与柔和雪晶无需高倍 DPR 填充率，锁定 DPR=1 可大幅降低全屏重绘开销
+    dpr = 1;
     w = window.innerWidth;
     h = window.innerHeight;
     canvas.width = Math.round(w * dpr);
@@ -179,11 +182,11 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
 
   const seed = (mode: 'rain' | 'snow') => {
     const mobile = w < 640;
-    const count = mode === 'rain' ? (mobile ? 30 : 54) : (mobile ? 22 : 38);
+    const count = mode === 'rain' ? (mobile ? 22 : 36) : (mobile ? 18 : 26);
     particles = Array.from({ length: count }, (_, idx) => {
       const depth = 0.42 + Math.random() * 0.58;
       return mode === 'rain'
-        ? { x: Math.random() * w, y: Math.random() * h, vx: -1.4 * depth, vy: (8.5 + Math.random() * 5.5) * depth, len: 14 + 14 * depth, r: 0.75 + 0.45 * depth, alpha: 0.1 + 0.14 * depth, phase: 0, rot: 0, vrot: 0, variant: 0 }
+        ? { x: Math.random() * w, y: Math.random() * h, vx: -1.4 * depth, vy: (8.5 + Math.random() * 5.5) * depth, len: 14 + 14 * depth, r: 0.8 + 0.4 * depth, alpha: 0.1 + 0.14 * depth, phase: 0, rot: 0, vrot: 0, variant: 0 }
         : { x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.35, vy: (0.48 + Math.random() * 0.78) * depth, len: 0, r: 10 + 13 * depth, alpha: 0.36 + 0.46 * depth, phase: Math.random() * Math.PI * 2, rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.014, variant: idx % 3 };
     });
   };
@@ -196,22 +199,26 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
     wind += (windTarget - wind) * 0.05;
 
     if (kind === 'rain') {
+      // 合并为单次 beginPath/stroke 批量绘制（从 36+ 次 draw call 降为 1 次）
       ctx.lineCap = 'round';
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = dark ? 'rgba(218, 212, 200, 0.2)' : 'rgba(58, 52, 44, 0.19)';
+      ctx.beginPath();
+      const windShift = wind * 2.4;
       for (const p of particles) {
         if (animate) {
-          p.x += p.vx + wind * 2.4;
+          p.x += p.vx + windShift;
           p.y += p.vy;
           if (p.y > h + 24) { p.y = -24; p.x = Math.random() * (w + 160) - 80; }
           if (p.x < -80) p.x = w + 60;
           else if (p.x > w + 80) p.x = -60;
         }
-        ctx.strokeStyle = dark ? `rgba(218, 212, 200, ${p.alpha})` : `rgba(58, 52, 44, ${p.alpha})`;
-        ctx.lineWidth = p.r;
-        ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x + (p.vx + wind * 2.4) * 1.9, p.y + p.len);
-        ctx.stroke();
+        const x0 = p.x | 0;
+        const y0 = p.y | 0;
+        ctx.moveTo(x0, y0);
+        ctx.lineTo((p.x + (p.vx + windShift) * 1.9) | 0, (p.y + p.len) | 0);
       }
+      ctx.stroke();
     } else {
       const sprites = dark ? (snowDark ??= buildSnowSprites(true)) : (snowLight ??= buildSnowSprites(false));
       for (const p of particles) {
@@ -236,9 +243,20 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
 
   const loop = () => {
     rafId = 0;
-    if (document.hidden || (kind !== 'rain' && kind !== 'snow')) return;
-    drawFrame(true);
+    if (paused || document.hidden || (kind !== 'rain' && kind !== 'snow')) return;
+    // 搜索弹层或照片灯箱打开时跳过绘制，把 100% GPU 帧预算让给前景动效
+    if (!document.body.classList.contains('search-open') && !document.querySelector('dialog[open]')) {
+      drawFrame(true);
+    }
     rafId = window.requestAnimationFrame(loop);
+  };
+
+  const setPaused = (next: boolean) => {
+    paused = next;
+    if (paused) stop();
+    else if ((kind === 'rain' || kind === 'snow') && !document.hidden && !reduced.matches && !rafId) {
+      rafId = window.requestAnimationFrame(loop);
+    }
   };
 
   const stop = () => {
@@ -247,14 +265,21 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
 
   const setWeather = (next: WeatherKind) => {
     kind = next;
-    stop();
-    resize();
+    window.clearTimeout(clearTimer);
     if (kind === 'rain' || kind === 'snow') {
+      stop();
+      resize();
       seed(kind);
       if (reduced.matches) drawFrame(false);
       else if (!document.hidden) rafId = window.requestAnimationFrame(loop);
     } else if (ctx) {
-      ctx.clearRect(0, 0, w, h);
+      // 等待画布 opacity 淡出后再清空，避免粒子突然闪灭
+      clearTimer = window.setTimeout(() => {
+        if (kind !== 'rain' && kind !== 'snow') {
+          stop();
+          ctx.clearRect(0, 0, w, h);
+        }
+      }, 390);
     }
   };
 
@@ -267,5 +292,5 @@ export function createWeatherCanvas(canvas: HTMLCanvasElement) {
   });
 
   resize();
-  return { setWeather, setWind };
+  return { setWeather, setWind, setPaused };
 }
