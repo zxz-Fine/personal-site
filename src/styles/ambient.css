@@ -8,7 +8,7 @@
   contain: strict;
 }
 
-/* 浅色模式：右上角午后暖阳光晕与柔和斜光（纯渐变，零 filter: blur） */
+/* 浅色模式：右上角极克制的冷暖画廊天光（不泛黄发脏） */
 .ambient-sun {
   position: absolute;
   top: -12%;
@@ -16,8 +16,8 @@
   width: min(64vw, 820px);
   height: min(68vh, 680px);
   background:
-    radial-gradient(circle at 72% 28%, rgba(255, 226, 158, .36) 0%, rgba(242, 198, 120, .14) 38%, transparent 72%),
-    linear-gradient(196deg, rgba(255, 240, 200, .16) 0%, rgba(255, 232, 180, .06) 36%, transparent 66%);
+    radial-gradient(circle at 72% 28%, rgba(255, 250, 236, .6) 0%, rgba(235, 232, 224, .22) 40%, transparent 72%),
+    linear-gradient(196deg, rgba(255, 253, 248, .28) 0%, rgba(240, 238, 232, .08) 38%, transparent 66%);
   opacity: 1;
   transition: opacity 500ms ease;
 }
@@ -162,6 +162,14 @@
 .ambient-scene[data-weather='fog'] .ambient-fog-band--2 { animation: ambient-fog-drift 34s ease-in-out infinite alternate-reverse; }
 
 /* 树影在五态天气下持续保留，随天气层次柔和调节通透度 */
+/* 阅读详情页自动大幅收束背景树影与天气强度，把视觉重心 100% 还给文字 */
+body:has(.page--article) .ambient-leaf { opacity: .28 !important; }
+body:has(.page--article) .ambient-sun { opacity: .45 !important; }
+body:has(.page--article) .ambient-overcast { opacity: .35 !important; }
+body:has(.page--article) .ambient-fog { opacity: .35 !important; }
+body:has(.page--article) .ambient-weather-canvas { opacity: .35 !important; }
+body:has(.page--article) .ambient-cursor { opacity: 0 !important; }
+[data-color-mode='dark'] body:has(.page--article) .ambient-leaf { opacity: 0 !important; }
 .ambient-scene[data-weather='cloudy'] .ambient-leaf { opacity: .68; }
 .ambient-scene[data-weather='rain'] .ambient-leaf { opacity: .65; }
 .ambient-scene[data-weather='snow'] .ambient-leaf { opacity: .62; }

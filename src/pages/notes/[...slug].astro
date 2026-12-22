@@ -23,18 +23,42 @@ const base = import.meta.env.BASE_URL;
 
 <BaseLayout title={note.data.title} description={note.data.description}>
   <div class:list={['container', 'page', 'page--article', { 'has-toc': headings.length > 0 }]}>
+    <aside class="article-folio" aria-label="笔记档案信息" data-toc-folio>
+      <div class="folio-block">
+        <span class="folio-kicker">FIELD NOTE · ARCHIVE</span>
+        <time class="folio-date" datetime={note.data.date.toISOString()} style={`view-transition-name: note-${vtName(note.id)}-date`}>{formatDate(note.data.date)}</time>
+        <p class="folio-stats">{stat.words} 字 · 约 {stat.minutes} 分钟</p>
+      </div>
+      {note.data.tags.length > 0 && (
+        <div class="folio-block">
+          <span class="folio-label">TAGS</span>
+          <div class="tags">{note.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+        </div>
+      )}
+      {headings.length > 0 && (
+        <div class="folio-block folio-progress">
+          <div class="aside-head">
+            <span class="folio-label">PROGRESS</span>
+            <span class="aside-progress-num" data-read-pct>0%</span>
+          </div>
+          <div class="aside-progress-track" aria-hidden="true">
+            <span class="aside-progress-bar" data-read-bar></span>
+          </div>
+        </div>
+      )}
+      <a class="folio-back" href={`${base}notes/`} style="view-transition-name: origin-title">← 返回笔记</a>
+    </aside>
+
     <article class="article">
       <div class="article-head">
-        <div class="article-kicker">
+        <div class="article-kicker article-kicker--mobile">
           <span>FIELD NOTE</span>
-          <time datetime={note.data.date.toISOString()} style={`view-transition-name: note-${vtName(note.id)}-date`}>{formatDate(note.data.date)}</time>
+          <time datetime={note.data.date.toISOString()}>{formatDate(note.data.date)}</time>
           <span>{stat.words} 字 · 约 {stat.minutes} 分钟</span>
         </div>
         <h1 style={`view-transition-name: note-${vtName(note.id)}`}>{note.data.title}</h1>
         {note.data.description && <p class="article-deck">{note.data.description}</p>}
-        {note.data.tags.length > 0 && (
-          <div class="tags">{note.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-        )}
+        <div class="article-head-rule" aria-hidden="true"></div>
       </div>
       <div class="prose"><Content /></div>
 
@@ -58,13 +82,7 @@ const base = import.meta.env.BASE_URL;
 
     {headings.length > 0 && (
       <aside class="article-aside" aria-label="本文目录" data-toc-aside>
-        <div class="aside-head">
-          <p class="aside-label">本文</p>
-          <span class="aside-progress-num" data-read-pct>0%</span>
-        </div>
-        <div class="aside-progress-track" aria-hidden="true">
-          <span class="aside-progress-bar" data-read-bar></span>
-        </div>
+        <p class="aside-label">INDEX · 本文目录</p>
         <nav class="toc">
           <ul>
             {headings.map((h) => (
@@ -74,6 +92,6 @@ const base = import.meta.env.BASE_URL;
         </nav>
       </aside>
     )}
-    <a class="back" href={`${base}notes/`} style="view-transition-name: origin-title">← 返回笔记</a>
+    <a class="back back--mobile" href={`${base}notes/`}>← 返回笔记</a>
   </div>
 </BaseLayout>

@@ -1,5 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
+import fs from 'node:fs';
+import path from 'node:path';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../consts';
 import { formatDate, formatPhotoSpecs, isVisible, readingStats, sortByDate, vtName } from '../utils/format';
@@ -11,11 +13,17 @@ const allNotes = sortByDate(await getCollection('notes', isVisible));
 const allPhotos = sortByDate(await getCollection('photos', isVisible));
 const fp = loadFootprintsSummary();
 
+const hiResSrc = (p: (typeof allPhotos)[number]) => {
+  const disp = p.data.image.replace(/^photos\//, 'photos/display/').replace(/\.[^.]+$/, '.webp');
+  if (fs.existsSync(path.join(process.cwd(), 'public', disp))) return `${base}${disp}`;
+  return `${base}${p.data.image}`;
+};
+
 const posts = allPosts.slice(0, 3);
 const notes = allNotes.slice(0, 3);
-const stagePhotos = allPhotos.slice(0, 4).map((p, i) => ({
+const stagePhotos = allPhotos.slice(0, 5).map((p, i) => ({
   no: String(i + 1).padStart(2, '0'),
-  src: `${base}${p.data.thumb ?? p.data.image}`,
+  src: hiResSrc(p),
   alt: p.data.alt,
   title: p.data.title,
   date: formatDate(p.data.date),
@@ -23,18 +31,40 @@ const stagePhotos = allPhotos.slice(0, 4).map((p, i) => ({
 }));
 const leadFrame = stagePhotos[0];
 const totalWordsCount = allPosts.length + allNotes.length;
+const totalIssueNo = allPhotos.length + totalWordsCount;
 const yearNow = new Date().getFullYear();
+const editionDate = new Date().toLocaleDateString('en-US', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+}).toUpperCase();
 ---
 
 <BaseLayout>
   <div class="container page">
+    <header class="masthead" aria-label="站点报头">
+      <div class="masthead-meta">
+        <span class="masthead-vol">VOL. {yearNow} · NO. {String(totalIssueNo).padStart(3, '0')}</span>
+        <span class="masthead-date" id="masthead-date">{editionDate}</span>
+        <span>PERSONAL BROADSHEET</span>
+      </div>
+      <div class="masthead-body">
+        <p class="masthead-kicker">PHOTOGRAPHY · FIELD NOTES · ATLAS · ESSAYS</p>
+        <h1 class="masthead-title">{SITE.title}<span class="masthead-dot" aria-hidden="true">.</span></h1>
+      </div>
+      <div class="masthead-rule" aria-hidden="true"></div>
+    </header>
+
     <section class="hero">
       <div class="hero-copy">
         <div>
-          <p class="hero-issue">ISSUE {yearNow} · MONOGRAPH ARCHIVE</p>
-          <h1 class="hero-title">{SITE.title}</h1>
+          <p class="hero-issue">A1 LEAD · MONOGRAPH</p>
+          <h2 class="hero-title" style="font-size: clamp(1.85rem, 2.75vw, 2.45rem); line-height: 1.28; font-family: var(--font-display); font-weight: 400; letter-spacing: 0;">
+            光线会退场，<br />此刻留得住。
+          </h2>
           <p class="hero-lede">
-            用镜头、脚步与文字整理一份克制的个人田野档案——收着拍下的光影、走过的城市与留下的思考。
+            偶尔出门，偶尔写字，剩下的交给时间慢慢显影。
           </p>
         </div>
 
@@ -60,45 +90,33 @@ const yearNow = new Date().getFullYear();
       </div>
 
       {leadFrame && (
-        <figure class="hero-stage" id="hero-stage" aria-label="暗房观片台">
-          <span class="stage-mark stage-mark--tl" aria-hidden="true"></span>
-          <span class="stage-mark stage-mark--tr" aria-hidden="true"></span>
-          <span class="stage-mark stage-mark--bl" aria-hidden="true"></span>
-          <span class="stage-mark stage-mark--br" aria-hidden="true"></span>
-
-          <div class="stage-bar">
-            <span class="stage-no" id="hero-stage-no">FRAME {leadFrame.no} / {String(stagePhotos.length).padStart(2, '0')}</span>
-            <span class="stage-specs" id="hero-stage-specs">{leadFrame.specs}</span>
-          </div>
-          <a class="stage-frame" href={`${base}photos/`} aria-label="进入摄影画廊查看大图">
-            <img id="hero-stage-img" src={leadFrame.src} alt={leadFrame.alt} />
-            <img id="hero-stage-next" class="stage-frame-next" alt="" aria-hidden="true" />
-          </a>
-          <figcaption class="stage-caption">
-            <span class="stage-title" id="hero-stage-title">{leadFrame.title}</span>
-            <a class="stage-open" href={`${base}photos/`}>全部 {allPhotos.length} 帧 →</a>
-          </figcaption>
-          <div class="stage-strip" id="hero-stage-strip" role="tablist" aria-label="切换接触印相底片">
-            <span class="stage-cursor" id="hero-stage-cursor" aria-hidden="true"></span>
+        <div class="hero-deck" id="hero-deck" aria-label="近期高保真影像堆叠">
+          <div class="photo-stack" id="hero-photo-stack" tabindex="0" role="region" aria-roledescription="carousel" aria-label="点击、拖拽或使用方向键切换近期照片">
             {stagePhotos.map((item, idx) => (
-              <button
-                type="button"
-                class:list={['stage-thumb', { 'is-active': idx === 0 }]}
-                role="tab"
-                aria-selected={idx === 0 ? 'true' : 'false'}
-                aria-label={`查看第 ${item.no} 帧：${item.title}`}
-                data-src={item.src}
-                data-alt={item.alt}
-                data-title={item.title}
+              <figure
+                class="stack-card"
+                data-pos={String(idx)}
                 data-no={`FRAME ${item.no} / ${String(stagePhotos.length).padStart(2, '0')}`}
+                data-title={item.title}
                 data-specs={item.specs}
               >
-                <img src={item.src} alt={item.alt} loading="lazy" />
-                <span class="no" aria-hidden="true">{item.no}</span>
-              </button>
+                <img src={item.src} alt={item.alt} loading={idx < 2 ? 'eager' : 'lazy'} decoding="async" />
+              </figure>
             ))}
           </div>
-        </figure>
+          <div class="stack-meta">
+            <div class="stack-meta-left">
+              <span class="stack-no" id="hero-stack-no">FRAME {leadFrame.no} / {String(stagePhotos.length).padStart(2, '0')}</span>
+              <span class="stack-title" id="hero-stack-title">{leadFrame.title}</span>
+              <span class="stack-specs" id="hero-stack-specs">{leadFrame.specs}</span>
+            </div>
+            <div class="stack-controls">
+              <button type="button" class="stack-btn" id="hero-stack-prev" aria-label="上一张照片">←</button>
+              <button type="button" class="stack-btn" id="hero-stack-next" aria-label="下一张照片">→</button>
+              <a class="stack-all" href={`${base}photos/`}>全部 {allPhotos.length} 帧 →</a>
+            </div>
+          </div>
+        </div>
       )}
     </section>
 
@@ -211,112 +229,123 @@ const yearNow = new Date().getFullYear();
   </div>
 
   <script>
-    const initHeroStage = () => {
-      const stage = document.getElementById('hero-stage');
-      if (!stage || stage.dataset.bound === '1') return;
-      stage.dataset.bound = '1';
-      const img = document.getElementById('hero-stage-img') as HTMLImageElement | null;
-      const nextImg = document.getElementById('hero-stage-next') as HTMLImageElement | null;
-      const strip = document.getElementById('hero-stage-strip');
-      const cursor = document.getElementById('hero-stage-cursor');
-      const noEl = document.getElementById('hero-stage-no');
-      const specsEl = document.getElementById('hero-stage-specs');
-      const titleEl = document.getElementById('hero-stage-title');
-      const thumbs = Array.from(stage.querySelectorAll<HTMLButtonElement>('.stage-thumb'));
-      if (!img || thumbs.length === 0) return;
+    const initHeroStack = () => {
+      const deck = document.getElementById('hero-deck');
+      const stack = document.getElementById('hero-photo-stack');
+      if (!deck || !stack || deck.dataset.bound === '1') return;
+      deck.dataset.bound = '1';
+
+      const cards = Array.from(stack.querySelectorAll<HTMLElement>('.stack-card'));
+      const noEl = document.getElementById('hero-stack-no');
+      const titleEl = document.getElementById('hero-stack-title');
+      const specsEl = document.getElementById('hero-stack-specs');
+      const prevBtn = document.getElementById('hero-stack-prev');
+      const nextBtn = document.getElementById('hero-stack-next');
+      if (!cards.length) return;
 
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const ease = 'cubic-bezier(.32, .72, 0, 1)';
-      let activeIdx = 0;
-      let token = 0;
+      const n = cards.length;
+      let frontIdx = 0;
 
-      const placeCursor = (btn: HTMLButtonElement) => {
-        if (!cursor || !strip) return;
-        cursor.style.opacity = '1';
-        cursor.style.width = `${btn.offsetWidth}px`;
-        cursor.style.height = `${btn.offsetHeight}px`;
-        cursor.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+      const syncMeta = () => {
+        const cur = cards[frontIdx];
+        if (!cur) return;
+        if (noEl && cur.dataset.no) noEl.textContent = cur.dataset.no;
+        if (titleEl && cur.dataset.title) titleEl.textContent = cur.dataset.title;
+        if (specsEl && cur.dataset.specs) specsEl.textContent = cur.dataset.specs;
       };
 
-      const animateMeta = (el: Element | null, dir: number) => {
-        if (!el || reduce) return;
-        el.getAnimations().forEach((a) => a.cancel());
-        el.animate(
-          [{ opacity: 0, transform: `translate3d(${dir * 8}px, 3px, 0)` }, { opacity: 1, transform: 'none' }],
-          { duration: 240, easing: ease },
-        );
-      };
-
-      // 预先解码 4 张底片，确保悬停/点击切换时零主线程解码顿挫
-      const preloaded = thumbs.map((b) => {
-        const i = new Image();
-        i.decoding = 'async';
-        if (b.dataset.src) i.src = b.dataset.src;
-        return i;
-      });
-
-      const select = (idx: number) => {
-        if (idx === activeIdx || !thumbs[idx]) return;
-        const dir = idx > activeIdx ? 1 : -1;
-        activeIdx = idx;
-        const myToken = ++token;
-        const btn = thumbs[idx];
-        thumbs.forEach((b, i) => {
-          b.classList.toggle('is-active', i === idx);
-          b.setAttribute('aria-selected', String(i === idx));
+      const layout = () => {
+        cards.forEach((c, i) => {
+          const pos = (i - frontIdx + n) % n;
+          c.dataset.pos = String(pos);
+          c.style.transform = '';
+          c.style.opacity = '';
         });
-        placeCursor(btn);
+        syncMeta();
+      };
 
-        const src = btn.dataset.src ?? '';
-        const alt = btn.dataset.alt ?? '';
-        if (noEl && btn.dataset.no) { noEl.textContent = btn.dataset.no; animateMeta(noEl, dir); }
-        if (specsEl && btn.dataset.specs) { specsEl.textContent = btn.dataset.specs; animateMeta(specsEl, dir); }
-        if (titleEl && btn.dataset.title) { titleEl.textContent = btn.dataset.title; animateMeta(titleEl, dir); }
-
-        if (!nextImg || reduce || !src) {
-          if (src) img.src = src;
-          if (alt) img.alt = alt;
+      const step = (dir: 1 | -1, flickPx = 0) => {
+        const outCard = cards[frontIdx];
+        frontIdx = (frontIdx + dir + n) % n;
+        if (reduce || !outCard) {
+          layout();
           return;
         }
-        nextImg.getAnimations().forEach((a) => a.cancel());
-        const startSlide = () => {
-          if (myToken !== token) return;
-          nextImg.src = src;
-          nextImg.alt = alt;
-          nextImg.style.opacity = '0';
-          const anim = nextImg.animate(
-            [
-              { opacity: 0, transform: `translate3d(${dir * 14}px, 0, 0)` },
-              { opacity: 1, transform: 'none' },
-            ],
-            { duration: 220, easing: ease, fill: 'forwards' },
-          );
-          anim.onfinish = () => {
-            if (myToken !== token) return;
-            img.src = src;
-            img.alt = alt;
-            anim.cancel();
-            nextImg.style.opacity = '0';
-          };
-        };
-        const pImg = preloaded[idx];
-        if (pImg && pImg.complete) startSlide();
-        else if (pImg && typeof pImg.decode === 'function') pImg.decode().then(startSlide, startSlide);
-        else startSlide();
+        outCard.classList.remove('is-dragging');
+        outCard.classList.add('is-tossing');
+        const throwX = flickPx !== 0 ? Math.sign(flickPx) * 180 : dir === 1 ? -150 : 150;
+        const throwRot = throwX > 0 ? 11 : -11;
+        outCard.style.transform = `translate3d(${throwX}px, -18px, 0) rotate(${throwRot}deg) scale(0.96)`;
+        outCard.style.opacity = '0.2';
+
+        // 其余卡片同步顺滑补位
+        cards.forEach((c, i) => {
+          if (c === outCard) return;
+          c.dataset.pos = String((i - frontIdx + n) % n);
+          c.style.transform = '';
+          c.style.opacity = '';
+        });
+        syncMeta();
+
+        window.setTimeout(() => {
+          outCard.classList.remove('is-tossing');
+          const outPos = (cards.indexOf(outCard) - frontIdx + n) % n;
+          outCard.dataset.pos = String(outPos);
+          outCard.style.transform = '';
+          outCard.style.opacity = '';
+        }, 260);
       };
 
-      placeCursor(thumbs[0]);
-      window.addEventListener('resize', () => placeCursor(thumbs[activeIdx]), { passive: true });
-      thumbs.forEach((btn, i) => {
-        btn.addEventListener('click', () => select(i));
-        btn.addEventListener('mouseenter', () => select(i));
-        btn.addEventListener('keydown', (e) => {
-          if (e.key === 'ArrowRight') { e.preventDefault(); const n = (i + 1) % thumbs.length; select(n); thumbs[n].focus(); }
-          if (e.key === 'ArrowLeft') { e.preventDefault(); const n = (i - 1 + thumbs.length) % thumbs.length; select(n); thumbs[n].focus(); }
-        });
+      // 支持 1:1 拖拽甩牌切换（轻点顶层卡片则自动翻到下一张）
+      let dragging = false;
+      let startX = 0;
+      let dx = 0;
+      let activeCard: HTMLElement | null = null;
+
+      stack.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        activeCard = cards[frontIdx];
+        if (!activeCard) return;
+        dragging = true;
+        startX = e.clientX;
+        dx = 0;
+        activeCard.classList.add('is-dragging');
+        stack.setPointerCapture(e.pointerId);
       });
+      stack.addEventListener('pointermove', (e) => {
+        if (!dragging || !activeCard) return;
+        dx = e.clientX - startX;
+        const rot = (dx / 18);
+        activeCard.style.transform = `translate3d(${dx.toFixed(1)}px, ${(Math.abs(dx) * -0.06).toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+      });
+      const endDrag = () => {
+        if (!dragging || !activeCard) return;
+        dragging = false;
+        const card = activeCard;
+        activeCard = null;
+        if (Math.abs(dx) > 68) {
+          step(dx < 0 ? 1 : -1, dx);
+        } else if (Math.abs(dx) < 6) {
+          card.classList.remove('is-dragging');
+          step(1);
+        } else {
+          card.classList.remove('is-dragging');
+          card.style.transform = '';
+        }
+      };
+      stack.addEventListener('pointerup', endDrag);
+      stack.addEventListener('pointercancel', endDrag);
+
+      prevBtn?.addEventListener('click', () => step(-1));
+      nextBtn?.addEventListener('click', () => step(1));
+      stack.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+      });
+      layout();
     };
-    initHeroStage();
-    document.addEventListener('astro:page-load', initHeroStage);
+    initHeroStack();
+    document.addEventListener('astro:page-load', initHeroStack);
   </script>
 </BaseLayout>

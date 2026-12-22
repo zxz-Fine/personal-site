@@ -325,8 +325,8 @@ const base = import.meta.env.BASE_URL;
         const aside = document.querySelector<HTMLElement>('[data-toc-aside]');
         const article = document.querySelector<HTMLElement>('.article');
         if (!aside || !article) return;
-        const pctEl = aside.querySelector<HTMLElement>('[data-read-pct]');
-        const barEl = aside.querySelector<HTMLElement>('[data-read-bar]');
+        const pctEl = document.querySelector<HTMLElement>('[data-read-pct]');
+        const barEl = document.querySelector<HTMLElement>('[data-read-bar]');
         const links = Array.from(aside.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'));
         const pairs = links
           .map((link) => {
@@ -339,15 +339,15 @@ const base = import.meta.env.BASE_URL;
         let raf = 0;
         const update = () => {
           raf = 0;
-          const rect = article.getBoundingClientRect();
-          const total = Math.max(1, article.offsetHeight - window.innerHeight * 0.65);
-          const progress = Math.min(1, Math.max(0, -rect.top / total));
+          const doc = document.documentElement;
+          const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+          const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
           if (barEl) barEl.style.transform = `scaleX(${progress.toFixed(4)})`;
           if (pctEl) pctEl.textContent = `${Math.round(progress * 100)}%`;
 
           let current = pairs[0]?.link ?? null;
           for (const p of pairs) {
-            if (p.heading.getBoundingClientRect().top <= 130) current = p.link;
+            if (p.heading.getBoundingClientRect().top <= 140) current = p.link;
             else break;
           }
           links.forEach((a) => a.classList.toggle('is-active', a === current));

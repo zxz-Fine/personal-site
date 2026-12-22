@@ -23,18 +23,42 @@ const base = import.meta.env.BASE_URL;
 
 <BaseLayout title={post.data.title} description={post.data.description}>
   <div class:list={['container', 'page', 'page--article', { 'has-toc': headings.length > 0 }]}>
+    <aside class="article-folio" aria-label="文章档案信息" data-toc-folio>
+      <div class="folio-block">
+        <span class="folio-kicker">ESSAY · ARCHIVE</span>
+        <time class="folio-date" datetime={post.data.date.toISOString()} style={`view-transition-name: post-${vtName(post.id)}-date`}>{formatDate(post.data.date)}</time>
+        <p class="folio-stats">{stat.words} 字 · 约 {stat.minutes} 分钟</p>
+      </div>
+      {post.data.tags.length > 0 && (
+        <div class="folio-block">
+          <span class="folio-label">TAGS</span>
+          <div class="tags">{post.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+        </div>
+      )}
+      {headings.length > 0 && (
+        <div class="folio-block folio-progress">
+          <div class="aside-head">
+            <span class="folio-label">PROGRESS</span>
+            <span class="aside-progress-num" data-read-pct>0%</span>
+          </div>
+          <div class="aside-progress-track" aria-hidden="true">
+            <span class="aside-progress-bar" data-read-bar></span>
+          </div>
+        </div>
+      )}
+      <a class="folio-back" href={`${base}blog/`} style="view-transition-name: origin-title">← 返回博客</a>
+    </aside>
+
     <article class="article">
       <div class="article-head">
-        <div class="article-kicker">
+        <div class="article-kicker article-kicker--mobile">
           <span>ESSAY</span>
-          <time datetime={post.data.date.toISOString()} style={`view-transition-name: post-${vtName(post.id)}-date`}>{formatDate(post.data.date)}</time>
+          <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
           <span>{stat.words} 字 · 约 {stat.minutes} 分钟</span>
         </div>
         <h1 style={`view-transition-name: post-${vtName(post.id)}`}>{post.data.title}</h1>
         {post.data.description && <p class="article-deck">{post.data.description}</p>}
-        {post.data.tags.length > 0 && (
-          <div class="tags">{post.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
-        )}
+        <div class="article-head-rule" aria-hidden="true"></div>
       </div>
       <div class="prose"><Content /></div>
 
@@ -58,13 +82,7 @@ const base = import.meta.env.BASE_URL;
 
     {headings.length > 0 && (
       <aside class="article-aside" aria-label="本文目录" data-toc-aside>
-        <div class="aside-head">
-          <p class="aside-label">本文</p>
-          <span class="aside-progress-num" data-read-pct>0%</span>
-        </div>
-        <div class="aside-progress-track" aria-hidden="true">
-          <span class="aside-progress-bar" data-read-bar></span>
-        </div>
+        <p class="aside-label">INDEX · 本文目录</p>
         <nav class="toc">
           <ul>
             {headings.map((h) => (
@@ -74,6 +92,6 @@ const base = import.meta.env.BASE_URL;
         </nav>
       </aside>
     )}
-    <a class="back" href={`${base}blog/`} style="view-transition-name: origin-title">← 返回博客</a>
+    <a class="back back--mobile" href={`${base}blog/`}>← 返回博客</a>
   </div>
 </BaseLayout>
