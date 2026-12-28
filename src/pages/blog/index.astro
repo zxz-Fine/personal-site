@@ -25,6 +25,8 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
         const stat = readingStats(p.body);
         const no = String(i + 1).padStart(2, '0');
         const meta = `${formatDate(p.data.date)} · ${stat.words} 字 · 约 ${stat.minutes} 分钟`;
+        const isSkill = p.data.tags.some((t) => t.toLowerCase() === 'skill');
+        const skillHref = p.data.skillUrl ? `${base}${p.data.skillUrl.replace(/^\/+/, '')}` : `${base}blog/${p.id}/`;
         return (
           <li data-tags={p.data.tags.join(',')} data-pv-no={no} data-pv-title={p.data.title} data-pv-desc={p.data.description ?? ''} data-pv-meta={meta}>
             <div class="row">
@@ -38,8 +40,21 @@ const allTags = Array.from(new Set(posts.flatMap((p) => p.data.tags)));
               </div>
             </div>
             {p.data.description && <p class="desc">{p.data.description}</p>}
-            {p.data.tags.length > 0 && (
-              <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+            {(p.data.tags.length > 0 || isSkill) && (
+              <div class="tags-bar">
+                <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+                {isSkill && (
+                  <button
+                    type="button"
+                    class="skill-copy-btn"
+                    data-copy-skill={skillHref}
+                    data-skill-title={p.data.title}
+                    aria-label={`复制 ${p.data.title} 给 AI 安装`}
+                  >
+                    复制给 AI
+                  </button>
+                )}
+              </div>
             )}
           </li>
         );

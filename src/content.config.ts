@@ -11,6 +11,7 @@ const posts = defineCollection({
     description: z.string().optional(),
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
+    skillUrl: z.string().optional(),
     draft: z.boolean().default(false),
   }),
 });

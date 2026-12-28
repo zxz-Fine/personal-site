@@ -38,7 +38,7 @@
   font-size: clamp(4rem, 9.2vw, 7.25rem);
   font-weight: 400;
   line-height: .88;
-  letter-spacing: .04em;
+  letter-spacing: .02em;
   color: var(--ink);
   text-transform: uppercase;
 }
@@ -88,10 +88,11 @@
 }
 .hero-lede {
   margin-top: 20px;
-  max-width: 30rem;
+  max-width: min(100%, 30rem);
   font-size: 1rem;
-  line-height: 1.75;
+  line-height: 1.72;
   color: var(--ink-secondary);
+  text-wrap: pretty;
 }
 
 /* 封面归档台账：3 列等分，一眼串联 影像 / 足迹 / 文字 */
@@ -164,9 +165,8 @@
   opacity: var(--so, 1);
   box-shadow: 0 22px 44px rgba(23, 23, 21, .16), 0 6px 14px rgba(23, 23, 21, .09);
   transition:
-    transform 440ms cubic-bezier(.32, .72, 0, 1),
-    opacity 320ms cubic-bezier(.32, .72, 0, 1),
-    box-shadow 320ms cubic-bezier(.32, .72, 0, 1);
+    transform 460ms cubic-bezier(.32, .72, 0, 1),
+    opacity 380ms cubic-bezier(.32, .72, 0, 1);
   will-change: transform, opacity;
 }
 [data-color-mode='dark'] .stack-card {
@@ -181,7 +181,6 @@
   -webkit-user-drag: none;
   transform: scale(var(--img-s, 1));
   filter: blur(var(--sb, 0px)) saturate(var(--sat, 1));
-  transition: filter 360ms cubic-bezier(.32, .72, 0, 1), transform 360ms cubic-bezier(.32, .72, 0, 1);
 }
 .stack-card[data-pos='0'] {
   --sx: 0px; --sy: 0px; --sr: 0deg; --ss: 1; --so: 1;
@@ -212,10 +211,7 @@
 .photo-stack:hover .stack-card[data-pos='1'] { --sx: 58px; --sy: 8px; --sr: 5.5deg; --sb: 1.5px; }
 .photo-stack:hover .stack-card[data-pos='2'] { --sx: -58px; --sy: 14px; --sr: -5.8deg; }
 .stack-card.is-dragging { transition: none !important; }
-.stack-card.is-tossing {
-  transition: transform 340ms cubic-bezier(.32, .72, 0, 1), opacity 260ms ease;
-  z-index: 6;
-}
+.stack-card.is-cycling { transition: none !important; }
 
 .stack-meta {
   display: flex;
@@ -479,11 +475,12 @@
   color: inherit;
 }
 .article-deck {
-  margin-top: 18px;
-  max-width: 48rem;
+  margin-top: 16px;
+  max-width: min(100%, 42ic);
   font-size: 1.0625rem;
-  line-height: 1.75;
+  line-height: 1.72;
   color: var(--ink-secondary);
+  text-wrap: pretty;
 }
 
 .aside-head {
@@ -601,4 +598,54 @@
 @media (max-width: 640px) {
   .article-pager { grid-template-columns: 1fr; gap: 18px; }
   .pager-item--next { text-align: left; align-items: flex-start; }
+}
+
+/* ---------- Skill 文章「复制给 AI」操作按钮 ---------- */
+.tags-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 10px;
+}
+.tags-bar .tags { margin-top: 0; }
+.skill-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  letter-spacing: .04em;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+.skill-copy-btn:hover {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: var(--accent);
+}
+.skill-copy-btn.is-copied {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.skill-copy-btn--full {
+  width: 100%;
+  justify-content: center;
+  padding: 6px 10px;
+  margin-top: 6px;
+}
+.article-skill-mobile {
+  display: none;
+  margin-top: 16px;
+}
+@media (max-width: 1120px) {
+  .article-skill-mobile { display: block; }
 }

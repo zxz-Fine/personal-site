@@ -130,6 +130,8 @@ const editionDate = new Date().toLocaleDateString('en-US', {
           const stat = readingStats(p.body);
           const no = String(i + 1).padStart(2, '0');
           const meta = `${formatDate(p.data.date)} · 约 ${stat.minutes} 分钟`;
+          const isSkill = p.data.tags.some((t) => t.toLowerCase() === 'skill');
+          const skillHref = p.data.skillUrl ? `${base}${p.data.skillUrl.replace(/^\/+/, '')}` : `${base}blog/${p.id}/`;
           return (
             <li data-pv-no={no} data-pv-title={p.data.title} data-pv-desc={p.data.description ?? ''} data-pv-meta={meta}>
               <div class="row">
@@ -143,6 +145,20 @@ const editionDate = new Date().toLocaleDateString('en-US', {
                 </div>
               </div>
               {p.data.description && <p class="desc">{p.data.description}</p>}
+              {isSkill && (
+                <div class="tags-bar">
+                  <div class="tags">{p.data.tags.map((t) => <span class="tag">{t}</span>)}</div>
+                  <button
+                    type="button"
+                    class="skill-copy-btn"
+                    data-copy-skill={skillHref}
+                    data-skill-title={p.data.title}
+                    aria-label={`复制 ${p.data.title} 给 AI 安装`}
+                  >
+                    复制给 AI
+                  </button>
+                </div>
+              )}
             </li>
           );
         })}
@@ -266,35 +282,72 @@ const editionDate = new Date().toLocaleDateString('en-US', {
       };
 
       const step = (dir: 1 | -1, flickPx = 0) => {
-        const outCard = cards[frontIdx];
-        frontIdx = (frontIdx + dir + n) % n;
-        if (reduce || !outCard) {
+        const oldFront = frontIdx;
+        const movingIdx = dir === 1 ? oldFront : (oldFront - 1 + n) % n;
+        const movingCard = cards[movingIdx];
+        const prevStartTransform = movingCard
+          ? (movingCard.style.transform || getComputedStyle(movingCard).transform)
+          : 'none';
+        const prevStartOpacity = movingCard
+          ? (movingCard.style.opacity || getComputedStyle(movingCard).opacity || '1')
+          : '1';
+
+        frontIdx = (oldFront + dir + n) % n;
+        if (reduce || !movingCard) {
           layout();
           return;
         }
-        outCard.classList.remove('is-dragging');
-        outCard.classList.add('is-tossing');
-        const throwX = flickPx !== 0 ? Math.sign(flickPx) * 180 : dir === 1 ? -150 : 150;
-        const throwRot = throwX > 0 ? 11 : -11;
-        outCard.style.transform = `translate3d(${throwX}px, -18px, 0) rotate(${throwRot}deg) scale(0.96)`;
-        outCard.style.opacity = '0.2';
 
-        // 其余卡片同步顺滑补位
+        // 中断尚未结束的动画，允许快速连点丝滑接管
+        movingCard.getAnimations().forEach((a) => a.cancel());
+        movingCard.classList.remove('is-dragging');
+        movingCard.classList.add('is-cycling');
+        movingCard.style.transform = '';
+        movingCard.style.opacity = '';
+
+        // 其余卡片立即切换目标 pos，依靠 GPU transform 同步补位
         cards.forEach((c, i) => {
-          if (c === outCard) return;
+          if (c === movingCard) return;
           c.dataset.pos = String((i - frontIdx + n) % n);
           c.style.transform = '';
           c.style.opacity = '';
         });
+
+        // 读取 movingCard 目标槽位的真实静止坐标，确保末帧像素级重合无跳变
+        const targetPos = (movingIdx - frontIdx + n) % n;
+        movingCard.dataset.pos = String(targetPos);
+        const cs = getComputedStyle(movingCard);
+        const endTransform = cs.transform === 'none' ? 'translate3d(0px, 0px, 0) rotate(0deg) scale(1)' : cs.transform;
+        const endOpacity = cs.opacity || '1';
         syncMeta();
 
-        window.setTimeout(() => {
-          outCard.classList.remove('is-tossing');
-          const outPos = (cards.indexOf(outCard) - frontIdx + n) % n;
-          outCard.dataset.pos = String(outPos);
-          outCard.style.transform = '';
-          outCard.style.opacity = '';
-        }, 260);
+        const isMobile = window.innerWidth <= 640;
+        const sideSign = flickPx !== 0 ? Math.sign(flickPx) : dir === 1 ? -1 : 1;
+        const basePeak = isMobile ? Math.round(stack.clientWidth * 0.48) : 230;
+        const peakX = sideSign * (flickPx !== 0 ? Math.max(basePeak, Math.abs(flickPx) + 60) : basePeak);
+        const peakY = dir === 1 ? -18 : -10;
+        const peakRot = sideSign * (isMobile ? 7 : 9);
+        const midZ = dir === 1 ? 6 : 1;
+        const settleZ = dir === 1 ? 1 : 6;
+
+        movingCard.style.zIndex = String(midZ);
+        const anim = movingCard.animate(
+          [
+            { transform: prevStartTransform === 'none' ? 'translate3d(0px, 0px, 0)' : prevStartTransform, opacity: Number(prevStartOpacity), zIndex: midZ, offset: 0 },
+            { transform: `translate3d(${peakX}px, ${peakY}px, 0) rotate(${peakRot}deg) scale(0.92)`, opacity: dir === 1 ? 0.92 : 0.82, zIndex: midZ, offset: 0.42 },
+            { transform: `translate3d(${Math.round(peakX * 0.72)}px, ${peakY + 14}px, 0) rotate(${Math.round(peakRot * 0.55)}deg) scale(0.86)`, opacity: dir === 1 ? 0.76 : 0.94, zIndex: settleZ, offset: 0.56 },
+            { transform: endTransform, opacity: Number(endOpacity), zIndex: settleZ, offset: 1 },
+          ],
+          { duration: 520, easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'none' },
+        );
+        anim.onfinish = () => {
+          movingCard.classList.remove('is-cycling');
+          movingCard.style.zIndex = '';
+        };
+        anim.oncancel = () => {
+          movingCard.classList.remove('is-cycling');
+          movingCard.style.zIndex = '';
+        };
       };
 
       // 支持 1:1 拖拽甩牌切换（轻点顶层卡片则自动翻到下一张）
@@ -325,7 +378,8 @@ const editionDate = new Date().toLocaleDateString('en-US', {
         const card = activeCard;
         activeCard = null;
         if (Math.abs(dx) > 68) {
-          step(dx < 0 ? 1 : -1, dx);
+          // 无论向左还是向右拖顶层卡片，都延续鼠标当前位置将该卡片顺滑甩出并塞回叠底
+          step(1, dx);
         } else if (Math.abs(dx) < 6) {
           card.classList.remove('is-dragging');
           step(1);

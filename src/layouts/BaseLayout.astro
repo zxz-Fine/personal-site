@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { title, description = SITE.description } = Astro.props;
-const pageTitle = title ? `${title} · ${SITE.title}` : SITE.title;
+const pageTitle = title ? `${title} · It's me !` : "It's me !";
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -625,6 +625,43 @@ const base = import.meta.env.BASE_URL;
           wake();
         });
       }
+
+      // Skill 文章「复制给 AI」快捷安装提示词
+      document.addEventListener('click', async (e) => {
+        const target = e.target as HTMLElement | null;
+        const btn = target?.closest<HTMLButtonElement>('[data-copy-skill]');
+        if (!btn) return;
+        e.preventDefault();
+        const rawPath = btn.dataset.copySkill || '';
+        const absUrl = new URL(rawPath, window.location.origin).href;
+        const prompt = `帮我安装这个 skill：${absUrl}`;
+        const prev = btn.dataset.origLabel || btn.textContent?.trim() || '复制给 AI';
+        btn.dataset.origLabel = prev;
+        let ok = false;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(prompt);
+            ok = true;
+          }
+        } catch {}
+        if (!ok) {
+          const ta = document.createElement('textarea');
+          ta.value = prompt;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ok = document.execCommand('copy'); } catch {}
+          ta.remove();
+        }
+        btn.textContent = ok ? '✓ 已复制给 AI' : '复制失败';
+        btn.classList.toggle('is-copied', ok);
+        window.setTimeout(() => {
+          btn.textContent = prev;
+          btn.classList.remove('is-copied');
+        }, 2000);
+      });
     </script>
   </body>
 </html>
