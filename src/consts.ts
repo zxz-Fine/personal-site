@@ -25,5 +25,11 @@ export const SITE = {
       tag: 'CODE→IMG',
       href: 'https://code-image-studio.pages.dev/',
     },
+    {
+      label: 'Kinetix 3D',
+      desc: '创意物理动效 Studio',
+      tag: '3D·FX',
+      href: 'https://zxz-fine.github.io/kinetix-3d-studio/',
+    },
   ],
 } as const;
