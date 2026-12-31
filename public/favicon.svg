@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <circle cx="32" cy="32" r="28.5" fill="#ffd43b" stroke="#171715" stroke-width="4" />
-  <path d="M12 41c4 10 14 16 25 14 8-1.5 14.5-6.5 17.5-13.5-3.5 12-13.5 18-24.5 18C18.5 59.5 11.5 52 12 41Z" fill="#f5b700" opacity=".65" />
-  <ellipse cx="22.5" cy="25" rx="4.2" ry="5.6" fill="#171715" />
-  <circle cx="23.8" cy="23.1" r="1.5" fill="#fffdf5" />
-  <path d="M36.5 24.5c2.2-3.2 7.2-3.2 9.4 0" stroke="#171715" stroke-width="4.2" stroke-linecap="round" />
-  <circle cx="15" cy="35" r="3.8" fill="#ff7b6b" opacity=".55" />
-  <circle cx="49" cy="35" r="3.8" fill="#ff7b6b" opacity=".55" />
-  <path d="M19.5 37.5c2.8 8.2 9.6 11.8 14.8 11.2 5.4-.6 9.8-4.4 11.2-10.2" stroke="#171715" stroke-width="4.2" stroke-linecap="round" />
+  <path d="M12 42c4.5 9.5 14 15 24.5 13 8-1.5 14.5-6.5 17.5-13-3.5 11.5-13 17.5-24 17.5C18.5 59.5 11.5 52.5 12 42Z" fill="#f2ad00" opacity=".6" />
+  <rect x="6" y="21" width="52" height="5" rx="2.5" fill="#171715" />
+  <rect x="11" y="21" width="19" height="14" rx="4.5" fill="#171715" />
+  <rect x="34" y="21" width="19" height="14" rx="4.5" fill="#171715" />
+  <path d="M15 30.5 21.5 24M19.5 31.5 25.5 25.5M38 30.5 44.5 24M42.5 31.5 48.5 25.5" stroke="#fffdf5" stroke-width="2.4" stroke-linecap="round" opacity=".9" />
+  <path d="M23 44.5c5.5 3.8 14.5 3 20-2.5" stroke="#171715" stroke-width="4.2" stroke-linecap="round" />
+  <circle cx="53.5" cy="11.5" r="4.5" fill="#a6261f" stroke="#fffdf5" stroke-width="2" />
 </svg>

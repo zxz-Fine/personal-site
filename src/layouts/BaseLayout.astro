@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { title, description = SITE.description } = Astro.props;
-const pageTitle = title ? `${title} · It's me !` : "It's me !";
+const pageTitle = title ? `${title} · I'm Fine` : "I'm Fine";
 const base = import.meta.env.BASE_URL;
 ---
 
@@ -107,7 +107,7 @@ const base = import.meta.env.BASE_URL;
       const updateNav = (instant = false) => {
         const path = location.pathname;
         let activeLink: HTMLAnchorElement | null = null;
-        document.querySelectorAll<HTMLAnchorElement>('.header-nav a, .mobile-menu-nav a').forEach((link) => {
+        document.querySelectorAll<HTMLAnchorElement>('.header-nav > a, .mobile-menu-nav > a').forEach((link) => {
           const href = link.getAttribute('href') ?? '';
           const active = href === scriptBase ? path === scriptBase : path.startsWith(href);
           link.classList.toggle('active', active);
@@ -540,6 +540,7 @@ const base = import.meta.env.BASE_URL;
       weatherTrigger?.addEventListener('click', (e) => {
         e.stopPropagation();
         if (!weatherMenu) return;
+        closeToolsMenu();
         if (weatherMenu.hidden) openWeatherMenu();
         else closeWeatherMenu();
       });
@@ -572,6 +573,88 @@ const base = import.meta.env.BASE_URL;
         liveWeather = info;
         if (!getWeatherOverride() && info) applyWeather(info.kind, false);
       });
+
+      // 顶栏「工具」下拉面板：自控件右上角展开 + 条目交错淡入 + 滑动高亮
+      const toolsTrigger = document.getElementById('tools-trigger');
+      const toolsMenu = document.getElementById('tools-menu');
+      const toolsMenuHl = document.getElementById('tools-menu-hl');
+      const toolsItems = Array.from(toolsMenu?.querySelectorAll<HTMLAnchorElement>('.tools-item') ?? []);
+      let toolsCloseTimer = 0;
+
+      const moveToolsHl = (item: HTMLAnchorElement | null) => {
+        if (!toolsMenuHl || !item) {
+          if (toolsMenuHl) toolsMenuHl.style.opacity = '0';
+          return;
+        }
+        toolsMenuHl.style.opacity = '1';
+        toolsMenuHl.style.height = `${item.offsetHeight}px`;
+        toolsMenuHl.style.transform = `translate3d(0, ${item.offsetTop}px, 0)`;
+      };
+
+      function closeToolsMenu() {
+        if (!toolsMenu || toolsMenu.hidden) return;
+        toolsTrigger?.setAttribute('aria-expanded', 'false');
+        moveToolsHl(null);
+        if (prefersReducedMotion()) {
+          toolsMenu.hidden = true;
+          return;
+        }
+        toolsMenu.classList.add('is-closing');
+        window.clearTimeout(toolsCloseTimer);
+        toolsCloseTimer = window.setTimeout(() => {
+          toolsMenu.hidden = true;
+          toolsMenu.classList.remove('is-closing');
+        }, 170);
+      }
+
+      const openToolsMenu = () => {
+        if (!toolsMenu) return;
+        closeWeatherMenu();
+        window.clearTimeout(toolsCloseTimer);
+        toolsMenu.classList.remove('is-closing');
+        toolsMenu.hidden = false;
+        toolsTrigger?.setAttribute('aria-expanded', 'true');
+        if (!prefersReducedMotion()) {
+          toolsMenu.animate(
+            [
+              { opacity: 0, transform: 'translateY(-6px) scale(0.95)' },
+              { opacity: 1, transform: 'translateY(0) scale(1)' },
+            ],
+            { duration: 220, easing: EASE_OUT },
+          );
+          toolsItems.forEach((item, idx) => {
+            item.animate(
+              [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }],
+              { duration: 170, delay: 45 + idx * 25, easing: EASE_OUT, fill: 'both' },
+            );
+          });
+        }
+      };
+
+      toolsTrigger?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (!toolsMenu) return;
+        if (toolsMenu.hidden) openToolsMenu();
+        else closeToolsMenu();
+      });
+      document.addEventListener('click', (e) => {
+        if (!toolsMenu || toolsMenu.hidden) return;
+        if (e.target instanceof Node && (toolsMenu.contains(e.target) || toolsTrigger?.contains(e.target))) return;
+        closeToolsMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && toolsMenu && !toolsMenu.hidden) {
+          closeToolsMenu();
+          toolsTrigger?.focus();
+        }
+      });
+      document.addEventListener('astro:page-load', closeToolsMenu);
+      toolsItems.forEach((item) => {
+        item.addEventListener('mouseenter', () => moveToolsHl(item));
+        item.addEventListener('focus', () => moveToolsHl(item));
+        item.addEventListener('click', closeToolsMenu);
+      });
+      toolsMenu?.addEventListener('mouseleave', () => moveToolsHl(null));
 
       const leafTl = document.getElementById('ambient-leaf-tl');
       const leafBr = document.getElementById('ambient-leaf-br');

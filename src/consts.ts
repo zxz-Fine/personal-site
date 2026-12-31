@@ -12,4 +12,18 @@ export const SITE = {
     { label: '足迹', href: 'footprints/' },
     { label: '笔记', href: 'notes/' },
   ],
+  tools: [
+    {
+      label: '动字工坊',
+      desc: '剪辑师文字特效动画工作台',
+      tag: 'MOTION',
+      href: 'https://text-motion-studio.pages.dev/',
+    },
+    {
+      label: '代码印相室',
+      desc: '代码转语法高亮高清图片',
+      tag: 'CODE→IMG',
+      href: 'https://code-image-studio.pages.dev/',
+    },
+  ],
 } as const;
