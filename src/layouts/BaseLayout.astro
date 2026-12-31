@@ -35,7 +35,7 @@ const base = import.meta.env.BASE_URL;
     <link rel="preload" as="font" type="font/woff2" href={serifUrl} crossorigin="anonymous" />
     <link rel="preload" as="font" type="font/woff2" href={serifItalicUrl} crossorigin="anonymous" />
     <link rel="preconnect" href="https://fonts.loli.net" crossorigin="anonymous" />
-    <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500&display=swap" crossorigin="anonymous" />
     <title>{pageTitle}</title>
     <ClientRouter />
     <script is:inline>
@@ -56,6 +56,8 @@ const base = import.meta.env.BASE_URL;
 
     <script>
       import { prefetch } from 'astro:prefetch';
+      import { themeSwitch } from 'theme-fx';
+      import cat from 'theme-fx/cat';
       import { EASE_OUT, isMobileViewport, moveSlider, prefersReducedMotion } from '../scripts/motion';
       import {
         WEATHER_LABELS,
@@ -127,47 +129,33 @@ const base = import.meta.env.BASE_URL;
       warmLinks();
       updateNav(true);
 
-      // 主题切换：零截图卡顿的轻盈暗房显影脉冲 + 柔和色彩过渡
-      let themeTimer = 0;
+      // 主题切换：保留 theme-fx Cat 特效（减弱动态效果时自动直切）
+      let fxRunning = false;
+      const applyColorMode = (dark: boolean) => {
+        const mode = dark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-color-mode', mode);
+        try { localStorage.setItem('colorMode', mode); } catch (e) {}
+      };
+
+      const fx = themeSwitch('[data-theme-fx-noop]', {
+        effect: cat,
+        attribute: 'data-color-mode',
+        flip: applyColorMode,
+      });
+
       document.querySelectorAll<HTMLButtonElement>('[data-theme]').forEach((button) => {
         button.addEventListener('click', () => {
           const mode = button.dataset.theme;
           if (mode !== 'light' && mode !== 'dark') return;
-          if (document.documentElement.getAttribute('data-color-mode') === mode) return;
-          const apply = () => {
-            document.documentElement.setAttribute('data-color-mode', mode);
-            try { localStorage.setItem('colorMode', mode); } catch (e) {}
-          };
+          if (fxRunning || document.documentElement.getAttribute('data-color-mode') === mode) return;
           if (prefersReducedMotion()) {
-            apply();
+            applyColorMode(mode === 'dark');
             return;
           }
-          const rect = button.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          const maxScale = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)) / 10);
-          document.documentElement.classList.add('is-theme-switching');
-          apply();
-          const pulse = document.createElement('span');
-          pulse.className = 'theme-safelight-pulse';
-          pulse.style.left = `${x}px`;
-          pulse.style.top = `${y}px`;
-          pulse.style.background = mode === 'dark'
-            ? 'radial-gradient(circle, rgba(217,112,95,.28) 0%, rgba(143,27,27,.10) 46%, transparent 72%)'
-            : 'radial-gradient(circle, rgba(255,248,230,.52) 0%, rgba(242,226,190,.18) 46%, transparent 72%)';
-          document.body.appendChild(pulse);
-          const anim = pulse.animate(
-            [
-              { transform: 'scale(1)', opacity: 0.9 },
-              { transform: `scale(${maxScale})`, opacity: 0 },
-            ],
-            { duration: 380, easing: EASE_OUT },
-          );
-          anim.onfinish = () => pulse.remove();
-          window.clearTimeout(themeTimer);
-          themeTimer = window.setTimeout(() => {
-            document.documentElement.classList.remove('is-theme-switching');
-          }, 260);
+          fxRunning = true;
+          void fx.play(button).finally(() => {
+            fxRunning = false;
+          });
         });
       });
 
